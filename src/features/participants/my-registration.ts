@@ -2,6 +2,7 @@ import type {AttendanceStatus,PaymentStatus,TicketStatus} from "@prisma/client";
 import {db} from "@/server/db";
 import {verifyRegistrationToken} from "./registration-token";
 import {canShareTicket} from "@/features/transfers/domain";
+import {quantityBounds,summarizeQuantity,type QuantitySummary,type QtyTicket} from "@/features/tickets/quantity-domain";
 export type TicketHistoryRow={from:string;to:string;at:Date;source:string};
 export type MyTicketRow={id:string;ticketNumber:string;holderName:string|null;isMine:boolean;paymentStatus:PaymentStatus;status:TicketStatus;checkedIn:boolean;canShare:boolean;history:TicketHistoryRow[]};
 export type MyRegistrationView={
@@ -12,6 +13,8 @@ export type MyRegistrationView={
   ticket:{id:string;ticketNumber:string;version:number;status:TicketStatus;paymentStatus:PaymentStatus;checkedIn:boolean}|null;
   purchasedBy:string|null;
   order:{quantity:number;claimedCount:number}|null;
+  /** 購入枚数の変更(購入者のみ)。summary は有効な枚数の内訳、min/max は変更できる範囲、canAdd は枚数を増やせるか。 */
+  quantity:{summary:QuantitySummary;min:number;max:number;canAdd:boolean}|null;
   tickets:MyTicketRow[];
 };
 const transferInclude={include:{oldParticipant:true,newParticipant:true},orderBy:{createdAt:"asc" as const}};
@@ -28,6 +31,10 @@ export async function getMyRegistration(token:string):Promise<MyRegistrationView
   const toRow=(t:RowSource,holderName:string|null):MyTicketRow=>({id:t.id,ticketNumber:t.ticketNumber,holderName,isMine:t.claimed&&t.participantId===reg.participantId,paymentStatus:t.paymentStatus,status:t.status,checkedIn:Boolean(t.checkin),canShare:canShareTicket({status:t.status,hasCheckin:Boolean(t.checkin),eventPublished:published}),history:t.transfers.map(x=>({from:x.oldParticipant.name,to:x.newParticipant.name,at:x.createdAt,source:x.source}))});
   const tickets=order?order.tickets.map(t=>toRow(t,t.claimed?t.participant.name:null)):[];
   if(reg.ticket&&!tickets.some(t=>t.id===reg.ticket!.id))tickets.unshift(toRow(reg.ticket,reg.participant.name));
+  const isBuyer=Boolean(reg.ticket)&&(!reg.ticket!.order||reg.ticket!.order.buyerParticipantId===reg.participantId);
+  const qtyTickets:QtyTicket[]=order?order.tickets.map(t=>({id:t.id,claimed:t.claimed,status:t.status,paymentStatus:t.paymentStatus,createdAt:t.createdAt})):reg.ticket?[{id:reg.ticket.id,claimed:reg.ticket.claimed,status:reg.ticket.status,paymentStatus:reg.ticket.paymentStatus,createdAt:reg.ticket.createdAt}]:[];
+  const qtySummary=summarizeQuantity(qtyTickets);
+  const ownCancelled=reg.attendanceStatus==="CANCELLED"||!reg.ticket||["CANCELLED","EXPIRED"].includes(reg.ticket.status)||Boolean(reg.ticket.checkin);
   return {
     registrationId:reg.id,
     attendanceStatus:reg.attendanceStatus,
@@ -36,6 +43,7 @@ export async function getMyRegistration(token:string):Promise<MyRegistrationView
     ticket:reg.ticket?{id:reg.ticket.id,ticketNumber:reg.ticket.ticketNumber,version:reg.ticket.qrTokenVersion,status:reg.ticket.status,paymentStatus:reg.ticket.paymentStatus,checkedIn:Boolean(reg.ticket.checkin)}:null,
     purchasedBy:reg.ticket?.order&&reg.ticket.order.buyerParticipantId!==reg.participantId?reg.ticket.order.buyer.name:null,
     order:order?{quantity:order.quantity,claimedCount:order.claimedCount}:null,
+    quantity:isBuyer&&!ownCancelled?{summary:qtySummary,...quantityBounds(qtySummary,"PARTICIPANT"),canAdd:published&&new Date()<=reg.event.applicationDeadline}:null,
     tickets,
   };
 }

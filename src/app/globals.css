@@ -126,3 +126,6 @@ body{font-family:"Hiragino Sans","Yu Gothic UI","Yu Gothic",system-ui,sans-serif
 .import-table-wrap td:nth-child(-n+5),.import-table-wrap th:nth-child(-n+5){white-space:nowrap}
 .ledger-edit-form>.wide{grid-column:1/-1}
 .book-actions{display:flex;gap:6px;flex-wrap:wrap}
+/* マイページ: チケット枚数の変更 */
+.quantity-form{display:grid;gap:10px;margin:18px 0;padding:16px;border:1px solid var(--line);border-radius:14px;background:#fff}.quantity-form h3{margin:0;font-size:16px}.quantity-form label{display:grid;gap:6px;font-size:12px;font-weight:700;max-width:220px}.quantity-form input{height:44px;padding:0 12px;border:1px solid #cbd9d6;border-radius:10px;font:inherit}.quantity-form button{justify-self:start;height:44px;padding:0 20px;border:0;border-radius:11px;background:var(--teal);color:#fff;font-weight:800}.quantity-notes{margin:0;padding-left:1.2em;display:grid;gap:4px}
+.check-inline{display:flex!important;align-items:center;gap:10px;grid-column:1/-1}.check-inline input{width:auto!important;height:auto!important}.note-line{font-size:12px;color:var(--muted)}

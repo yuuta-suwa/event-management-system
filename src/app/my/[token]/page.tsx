@@ -4,7 +4,8 @@ import {CalendarDays,MapPin,ShieldCheck,TicketCheck,Users} from "lucide-react";
 import {getMyRegistration} from "@/features/participants/my-registration";
 import {issueTicketToken,qrTokenSecret} from "@/features/tickets/token";
 import {MyDetailsForm,CancelRegistrationForm} from "@/features/participants/self-service-form";
-import {cancelMyRegistration} from "@/features/participants/self-service-actions";
+import {cancelMyRegistration,changeMyQuantity} from "@/features/participants/self-service-actions";
+import {QUANTITY_ERROR_MESSAGE} from "@/features/tickets/quantity-domain";
 import {ensureReceptionCode,formatReceptionCode} from "@/features/checkins/reception-code";
 import {isLocalDemo} from "@/server/authz";
 import {resendMyTicketEmail} from "@/features/participants/email-self-actions";
@@ -13,8 +14,8 @@ import {ShareLinkPanel} from "@/features/participants/share-link-panel";
 const attendanceLabel:Record<string,string>={APPLIED:"申込済",PAID:"入金済",EXPECTED:"参加予定",CHECKED_IN:"受付済",ABSENT:"欠席",CANCELLED:"キャンセル済み",WALK_IN:"当日参加"};
 const paymentLabel:Record<string,string>={PAID:"入金済",PENDING:"入金確認中",UNPAID:"未入金",CANCELLED:"キャンセル",REFUNDED:"返金済"};
 const attendanceBadgeClass:Record<string,string>={APPLIED:"status-published",PAID:"status-published",EXPECTED:"status-published",CHECKED_IN:"status-published",WALK_IN:"status-published",ABSENT:"status-cancelled",CANCELLED:"status-cancelled"};
-export default async function MyRegistrationPage({params,searchParams}:{params:Promise<{token:string}>;searchParams:Promise<{notice?:string}>}){
-  const [{token},{notice}]=await Promise.all([params,searchParams]);
+export default async function MyRegistrationPage({params,searchParams}:{params:Promise<{token:string}>;searchParams:Promise<{notice?:string;error?:string;to?:string}>}){
+  const [{token},{notice,error,to}]=await Promise.all([params,searchParams]);
   const data=await getMyRegistration(token);
   if(!data)notFound();
   const locked=data.attendanceStatus==="CANCELLED"||data.ticket?.checkedIn;
@@ -52,6 +53,9 @@ export default async function MyRegistrationPage({params,searchParams}:{params:P
         <div><p className="eyebrow">YOUR INFORMATION</p><h2>登録内容</h2><p>{locked?"現在の状態では変更できません。":"内容の修正やキャンセルができます。"}</p></div>
         {notice==="updated"&&<div className="success-banner">登録内容を更新しました。</div>}
         {notice==="cancelled"&&<div className="success-banner">参加予定をキャンセルしました。</div>}
+        {notice==="quantity_added"&&<div className="success-banner">チケットを{/^\d+$/.test(to??"")?`${to}枚`:"増やし"}にしました。追加した分は未入金・配布前のチケットです。入金の方法は主催者の案内に従ってください。</div>}
+        {notice==="quantity_removed"&&<div className="success-banner">チケットを{/^\d+$/.test(to??"")?`${to}枚`:"減らし"}にしました。</div>}
+        {error&&<div className="form-banner" role="alert">{error==="invalid_link"?"リンクが無効です。":(QUANTITY_ERROR_MESSAGE[error]??"処理できませんでした。時間をおいて、もう一度お試しください。")}</div>}
         {notice==="line-unlinked"&&<div className="success-banner">LINE連携を解除しました。</div>}
         {notice==="email-sent"&&<div className="success-banner">登録メールアドレスへチケットを送信しました。</div>}
         {notice==="email-queued"&&<div className="success-banner">メールの送信を受け付けました。届かない場合は時間をおいてご確認ください。</div>}
@@ -63,7 +67,20 @@ export default async function MyRegistrationPage({params,searchParams}:{params:P
         {(notice==="line-login-failed"||notice==="line-login-unavailable")&&<div className="form-banner">LINEログインでの連携に失敗しました。連携コードをLINEトークに送信する方法をお試しください。</div>}
         {notice==="claimed"&&<div className="success-banner">チケットを受け取りました。</div>}
         <MyDetailsForm token={token} participant={data.participant} disabled={Boolean(locked)}/>
-        {!locked&&<CancelRegistrationForm token={token} action={cancelMyRegistration}/>}
+        {data.quantity&&!locked&&<form action={changeMyQuantity} className="quantity-form">
+          <input type="hidden" name="token" value={token}/>
+          <div><p className="eyebrow">TICKETS</p><h3>チケット枚数の変更</h3></div>
+          <p className="hint">現在 <strong>{data.quantity.summary.active}枚</strong>（登録済み {data.quantity.summary.claimedActive}枚・配布前 {data.quantity.summary.unclaimed}枚）。変更後の枚数を入れてください。</p>
+          <label>変更後の枚数<input name="quantity" type="number" inputMode="numeric" min={data.quantity.min} max={data.quantity.max} defaultValue={data.quantity.summary.active} required/></label>
+          <ul className="hint quantity-notes">
+            <li>増やした分は、未入金・配布前のチケットになります{data.quantity.canAdd?"":"（現在は申込の受付が終了しているため、増やせません）"}。</li>
+            <li>減らせるのは、まだ配っていない（配布前の）チケットのうち、<strong>未入金の分</strong>だけです（現在 {data.quantity.summary.unclaimedUnpaid}枚）。</li>
+            <li>すでに他の方が受け取った分は、受け取った方がキャンセルします。</li>
+          </ul>
+          <button>枚数を変更する</button>
+        </form>}
+        {!locked&&<CancelRegistrationForm token={token} action={cancelMyRegistration} unclaimed={data.quantity?.summary.unclaimed??0}/>}
+        {!locked&&(data.quantity?.summary.unclaimed??0)>0&&<p className="hint">キャンセルすると、あなたの分と、まだ配っていないチケット（{data.quantity!.summary.unclaimed}枚）がまとめて取り消されます。すでに他の方が受け取ったチケットは取り消されません。</p>}
         <p className="secure-note"><ShieldCheck/>このURLはあなた専用です。第三者に共有しないでください。</p>
       </section>
     </section>

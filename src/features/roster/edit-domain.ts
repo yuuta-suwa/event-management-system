@@ -10,7 +10,7 @@ export type Change={field:string;label:string;before:FieldValue;after:FieldValue
 
 export const PARTICIPANT_FIELDS=["name","nameKana","phone","email","gender","age","occupation","referrerName","snsContact","notes"] as const;
 export const RECORD_FIELDS=["attendance","checkedInAt","payment","amount","method","paidAt"] as const;
-export const FIELD_LABEL:Record<string,string>={name:"名前",nameKana:"フリガナ",phone:"電話",email:"メール",gender:"性別",age:"年齢",occupation:"職業",referrerName:"紹介者（自由記入）",snsContact:"SNS",notes:"備考",attendance:"出欠",checkedInAt:"受付日時",payment:"入金",amount:"入金額",method:"入金方法",paidAt:"入金日"};
+export const FIELD_LABEL:Record<string,string>={name:"名前",nameKana:"フリガナ",phone:"電話",email:"メール",gender:"性別",age:"年齢",occupation:"職業",referrerName:"紹介者（自由記入）",snsContact:"SNS",notes:"備考",attendance:"出欠",checkedInAt:"受付日時",payment:"入金",amount:"入金額",method:"入金方法",paidAt:"入金日",quantity:"チケット枚数"};
 export const GENDER_LABEL:Record<string,string>={"":"未設定",MALE:"男性",FEMALE:"女性",OTHER:"その他"};
 export const ATTENDANCE_LABEL:Record<AttendanceValue,string>={NONE:"未受付",ATTENDED:"受付済み（参加）",ABSENT:"欠席"};
 export const PAYMENT_VALUE_LABEL:Record<PaymentValue,string>={UNPAID:"未入金",PAID:"入金済み"};
@@ -100,6 +100,7 @@ function show(field:string,v:FieldValue){
   if(field==="method")return PAY_METHOD_LABEL[v as PayMethod]??String(v);
   if(field==="amount"&&typeof v==="number")return `¥${v.toLocaleString("ja-JP")}`;
   if(field==="checkedInAt")return String(v).replace("T"," ");
+  if(field==="quantity")return `${v}枚`;
   return String(v);
 }
 export function describeRosterChange(c:Change){return `${c.label}: ${show(c.field,c.before)} → ${show(c.field,c.after)}`}

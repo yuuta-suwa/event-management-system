@@ -22,8 +22,9 @@ export function MyDetailsForm({token,participant,disabled}:{token:string;partici
     {!disabled&&<button disabled={pending}>{pending?"更新中…":"内容を更新する"}</button>}
   </form>;
 }
-export function CancelRegistrationForm({token,action}:{token:string;action:(formData:FormData)=>void}){
-  return <form action={action} onSubmit={e=>{if(!confirm("参加予定をキャンセルします。よろしいですか？"))e.preventDefault()}}>
+export function CancelRegistrationForm({token,action,unclaimed=0}:{token:string;action:(formData:FormData)=>void;unclaimed?:number}){
+  const message=unclaimed>0?`参加予定をキャンセルします。まだ配っていないチケット（${unclaimed}枚）もあわせて取り消されます。よろしいですか？`:"参加予定をキャンセルします。よろしいですか？";
+  return <form action={action} onSubmit={e=>{if(!confirm(message))e.preventDefault()}}>
     <input type="hidden" name="token" value={token}/>
     <button type="submit" className="ghost-button">参加をキャンセルする</button>
   </form>;

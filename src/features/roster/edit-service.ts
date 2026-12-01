@@ -114,12 +114,15 @@ export async function applyRosterEdit(user:Actor,input:EditInput):Promise<EditRe
   }
 }
 
-export type HistoryRow={id:string;at:Date;editor:string|null;kind:"EDIT"|"BACKFILL";eventId:string|null;reason:string;changes:Change[]};
+/** kind: EDIT=名簿の編集 / BACKFILL=過去の記録として入力 / QUANTITY=チケット枚数の変更 / SELF_CANCEL=本人がマイページでキャンセル。by は枚数変更の操作者(本人/管理者)。 */
+export type HistoryRow={id:string;at:Date;editor:string|null;kind:"EDIT"|"BACKFILL"|"QUANTITY"|"SELF_CANCEL";eventId:string|null;reason:string;changes:Change[];by?:"PARTICIPANT"|"ADMIN";note?:string};
 /** この名簿の行(と同じ人)の編集履歴。新しい順。過去の記録として入力された記録も「入力」として出る。 */
 export async function listRosterHistory(client:Client,t:{registrationId:string;participantId:string},take=50):Promise<HistoryRow[]>{
-  const rows=await client.auditLog.findMany({where:{OR:[{action:{in:["ROSTER_ENTRY_EDITED","ROSTER_BACKFILL_CREATED"]},entityId:t.registrationId},{action:"ROSTER_ENTRY_EDITED",after:{path:["participantId"],equals:t.participantId}}]},orderBy:{createdAt:"desc"},take,include:{actor:{select:{name:true}}}});
+  const rows=await client.auditLog.findMany({where:{OR:[{action:{in:["ROSTER_ENTRY_EDITED","ROSTER_BACKFILL_CREATED","TICKET_QUANTITY_CHANGED","PARTICIPANT_SELF_CANCELLED"]},entityId:t.registrationId},{action:"ROSTER_ENTRY_EDITED",after:{path:["participantId"],equals:t.participantId}}]},orderBy:{createdAt:"desc"},take,include:{actor:{select:{name:true}}}});
   return rows.map(r=>{
-    const after=(r.after??{}) as {changes?:Change[];reason?:string;eventId?:string};
-    return {id:r.id,at:r.createdAt,editor:r.actor?.name??null,kind:r.action==="ROSTER_BACKFILL_CREATED"?"BACKFILL":"EDIT",eventId:after.eventId??null,reason:after.reason??"",changes:Array.isArray(after.changes)?after.changes:[]};
+    const after=(r.after??{}) as {changes?:Change[];reason?:string;eventId?:string;by?:"PARTICIPANT"|"ADMIN";cancelledUnclaimedTickets?:number;refunded?:number};
+    const kind=r.action==="ROSTER_BACKFILL_CREATED"?"BACKFILL":r.action==="TICKET_QUANTITY_CHANGED"?"QUANTITY":r.action==="PARTICIPANT_SELF_CANCELLED"?"SELF_CANCEL":"EDIT";
+    const note=kind==="SELF_CANCEL"?(after.cancelledUnclaimedTickets?`配布前のチケット${after.cancelledUnclaimedTickets}枚もあわせて取り消し`:undefined):kind==="QUANTITY"&&after.refunded?`入金済み${after.refunded}枚を返金済みとして記録`:undefined;
+    return {id:r.id,at:r.createdAt,editor:r.actor?.name??null,kind,eventId:after.eventId??null,reason:after.reason??"",changes:Array.isArray(after.changes)?after.changes:[],by:after.by,note};
   });
 }
