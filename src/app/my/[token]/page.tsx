@@ -79,6 +79,7 @@ export default async function MyRegistrationPage({params,searchParams}:{params:P
           </ul>
           <button>枚数を変更する</button>
         </form>}
+        {data.canReapply&&<div className="reapply-box"><p><strong>このお申し込みはキャンセル済みです。</strong>参加をご希望の場合は、もう一度お申し込みいただけます（以前と同じメールアドレス・電話番号で申し込むと、このページがそのまま使えます）。</p><Link className="primary-link" href={`/apply/${data.event.id}`}>もう一度申し込む</Link></div>}
         {!locked&&<CancelRegistrationForm token={token} action={cancelMyRegistration} unclaimed={data.quantity?.summary.unclaimed??0}/>}
         {!locked&&(data.quantity?.summary.unclaimed??0)>0&&<p className="hint">キャンセルすると、あなたの分と、まだ配っていないチケット（{data.quantity!.summary.unclaimed}枚）がまとめて取り消されます。すでに他の方が受け取ったチケットは取り消されません。</p>}
         <p className="secure-note"><ShieldCheck/>このURLはあなた専用です。第三者に共有しないでください。</p>

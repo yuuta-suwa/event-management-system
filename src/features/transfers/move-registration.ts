@@ -5,7 +5,7 @@ export async function moveRegistration(tx:Prisma.TransactionClient,input:{ticket
   const status=previous&&previous.attendanceStatus!=="CANCELLED"?previous.attendanceStatus:"APPLIED";
   const existing=await tx.eventRegistration.findUnique({where:{eventId_participantId:{eventId:input.eventId,participantId:input.toParticipantId}}});
   if(existing){
-    if(existing.ticketId)throw new Error("ALREADY_REGISTERED");
+    if(existing.ticketId&&existing.attendanceStatus!=="CANCELLED")throw new Error("ALREADY_REGISTERED");
     return tx.eventRegistration.update({where:{id:existing.id},data:{ticketId:input.ticketId,attendanceStatus:status}});
   }
   return tx.eventRegistration.create({data:{eventId:input.eventId,participantId:input.toParticipantId,ticketId:input.ticketId,attendanceStatus:status,applicationSource:input.orderClaim?"ORDER_CLAIM":"TRANSFER"}});

@@ -18,7 +18,7 @@ async function deliver(channel:Channel,to:{email:string;lineUserId:string|null},
 }
 
 /** 参加登録を管理者へ通知する。失敗しても申込の成否には影響しない(例外は投げない)。登録×宛先×チャネルごとに1回だけ送る。 */
-export async function notifyAdminsOfRegistration(registrationId:string,quantity=1){
+export async function notifyAdminsOfRegistration(registrationId:string,quantity=1,reapplyKey?:string){
   try{
     const reg=await db.eventRegistration.findUnique({where:{id:registrationId},select:{id:true,eventId:true,event:{select:{name:true,capacity:true,managerId:true}}}});
     if(!reg)return {sent:0,failed:0,skipped:0};
@@ -37,10 +37,10 @@ export async function notifyAdminsOfRegistration(registrationId:string,quantity=
       for(const channel of channelsFor(pref)){
         if(channel==="LINE"&&pref.lineUserId)lineTargets.add(pref.lineUserId);
         // 先に記録を作り(重複なら何もしない)、送信結果で更新する
-        const claimed=await db.adminNotificationLog.createMany({data:[{eventId:reg.eventId,registrationId:reg.id,userId:u.id,channel,dedupeKey:dedupeKey(reg.id,u.id,channel)}],skipDuplicates:true});
+        const claimed=await db.adminNotificationLog.createMany({data:[{eventId:reg.eventId,registrationId:reg.id,userId:u.id,channel,dedupeKey:dedupeKey(reg.id,u.id,channel,reapplyKey)}],skipDuplicates:true});
         if(claimed.count!==1)continue;
         const r=await deliver(channel,{email:u.email,lineUserId:pref.lineUserId},notice);
-        await db.adminNotificationLog.update({where:{dedupeKey:dedupeKey(reg.id,u.id,channel)},data:{status:r.status,error:r.error??null}});
+        await db.adminNotificationLog.update({where:{dedupeKey:dedupeKey(reg.id,u.id,channel,reapplyKey)},data:{status:r.status,error:r.error??null}});
         out[r.status==="SENT"?"sent":r.status==="FAILED"?"failed":"skipped"]++;
       }
     }
@@ -49,7 +49,7 @@ export async function notifyAdminsOfRegistration(registrationId:string,quantity=
     for(const r of extra){
       const lineUserId=r.participant.lineConnected?r.participant.lineUserId:null;
       if(lineUserId&&lineTargets.has(lineUserId))continue;
-      const key=dedupeKey(reg.id,`recipient:${r.id}`,"LINE");
+      const key=dedupeKey(reg.id,`recipient:${r.id}`,"LINE",reapplyKey);
       const claimed=await db.adminNotificationLog.createMany({data:[{eventId:reg.eventId,registrationId:reg.id,userId:`recipient:${r.id}`,channel:"LINE",dedupeKey:key}],skipDuplicates:true});
       if(claimed.count!==1)continue;
       const res=lineUserId?await deliver("LINE",{email:"",lineUserId},notice):{status:"SKIPPED" as const,error:"LINE連携が解除されているため送れません"};
@@ -60,8 +60,8 @@ export async function notifyAdminsOfRegistration(registrationId:string,quantity=
   }catch(e){console.error("notifyAdminsOfRegistration failed",e);return {sent:0,failed:0,skipped:0}}
 }
 /** レスポンスを返したあとにバックグラウンドで通知する(申込画面を待たせない)。リクエスト外では何もしない。 */
-export function kickAdminRegistrationNotice(registrationId:string,quantity:number){
-  try{after(async()=>{await notifyAdminsOfRegistration(registrationId,quantity)})}catch{/* request scope なし */}
+export function kickAdminRegistrationNotice(registrationId:string,quantity:number,reapplyKey?:string){
+  try{after(async()=>{await notifyAdminsOfRegistration(registrationId,quantity,reapplyKey)})}catch{/* request scope なし */}
 }
 /** 設定画面の「テスト通知」: 自分宛てに、実際の通知と同じ形式の文面を送る(記録は残すが二重送信防止の対象外)。 */
 export async function sendTestNotice(userId:string){

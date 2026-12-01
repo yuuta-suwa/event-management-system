@@ -15,7 +15,8 @@ export function channelsFor(pref:Pref):Channel[]{
   if(pref.registrationLine&&pref.lineUserId)out.push("LINE");
   return out;
 }
-export const dedupeKey=(registrationId:string,userId:string,channel:Channel)=>`ADMIN_REG:${registrationId}:${userId}:${channel}`;
+/** 再申込(キャンセル後の申し込み直し)のときだけ reapplyKey(新しいチケットのID)を足し、同じ登録でも管理者に通知できるようにする。通常の新規申込の鍵は従来どおり。 */
+export const dedupeKey=(registrationId:string,userId:string,channel:Channel,reapplyKey?:string)=>`ADMIN_REG:${registrationId}${reapplyKey?`:${reapplyKey}`:""}:${userId}:${channel}`;
 export type NoticeInput={eventName:string;quantity:number;total:number;paid:number;capacity:number;rosterUrl:string};
 /** 通知文面。個人情報(氏名・電話・メール)は載せない。詳細は認証が必要な名簿で確認する。 */
 export function buildRegistrationNotice(i:NoticeInput){
