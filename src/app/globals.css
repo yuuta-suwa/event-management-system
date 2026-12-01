@@ -130,3 +130,14 @@ body{font-family:"Hiragino Sans","Yu Gothic UI","Yu Gothic",system-ui,sans-serif
 .quantity-form{display:grid;gap:10px;margin:18px 0;padding:16px;border:1px solid var(--line);border-radius:14px;background:#fff}.quantity-form h3{margin:0;font-size:16px}.quantity-form label{display:grid;gap:6px;font-size:12px;font-weight:700;max-width:220px}.quantity-form input{height:44px;padding:0 12px;border:1px solid #cbd9d6;border-radius:10px;font:inherit}.quantity-form button{justify-self:start;height:44px;padding:0 20px;border:0;border-radius:11px;background:var(--teal);color:#fff;font-weight:800}.quantity-notes{margin:0;padding-left:1.2em;display:grid;gap:4px}
 .check-inline{display:flex!important;align-items:center;gap:10px;grid-column:1/-1}.check-inline input{width:auto!important;height:auto!important}.note-line{font-size:12px;color:var(--muted)}
 .reapply-box{display:grid;gap:10px;margin:14px 0;padding:16px;border:1px solid var(--line);border-radius:14px;background:#fff7e6}.reapply-box p{margin:0;font-size:13.5px;line-height:1.7}.reapply-box .primary-link{justify-self:start}
+/* スタッフ管理 */
+.role-chip{display:inline-block;padding:2px 9px;border-radius:12px;font-size:11px;font-weight:800;background:#e1f1ee;color:#0d766e}.role-SUPER_ADMIN{background:#fde7e3;color:#a33d2f}.role-RECEPTION_STAFF{background:#e8eefb;color:#2f4f9a}
+.staff-meta{display:flex!important;align-items:center;gap:8px;flex-wrap:wrap}.staff-meta small{color:var(--muted);font-size:11px}
+.staff-actions{display:grid;gap:6px;justify-items:end;margin-left:auto}.off-chip{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:12px;background:#f1f1ee;color:#6b6b66;font-size:11px;font-weight:800}.off-chip svg{width:13px}.staff-row-off{opacity:.7}
+.staff-archived{margin-top:14px;font-size:13px}.staff-archived summary{cursor:pointer;font-weight:700}.staff-archived ul{margin:8px 0 0;padding-left:1.2em;color:var(--muted)}
+.danger-btn{background:#b42318!important}
+.staff-layout{grid-template-columns:minmax(0,1fr) minmax(0,360px)}.staff-list article>div:nth-child(2){min-width:0}.staff-list article span{overflow-wrap:anywhere}
+.staff-create label{display:grid;gap:6px;font-size:12px;font-weight:700;min-width:0}.staff-create input,.staff-create select{width:100%;height:44px;padding:0 12px;border:1px solid #cbd9d6;border-radius:10px;background:#fff;font:inherit;color:var(--ink)}.staff-create button{height:46px;border:0;border-radius:11px;background:var(--teal);color:#fff;font-weight:800}
+.role-hints{margin:0;padding-left:1.2em;display:grid;gap:3px;font-size:11.5px;color:var(--muted)}.role-hints b{color:var(--ink)}
+.ledger-edit-form .role-hints{grid-column:1/-1}.ledger-edit-form select{width:100%}
+@media(max-width:860px){.staff-layout{grid-template-columns:minmax(0,1fr)}}
