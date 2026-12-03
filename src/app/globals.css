@@ -141,3 +141,15 @@ body{font-family:"Hiragino Sans","Yu Gothic UI","Yu Gothic",system-ui,sans-serif
 .role-hints{margin:0;padding-left:1.2em;display:grid;gap:3px;font-size:11.5px;color:var(--muted)}.role-hints b{color:var(--ink)}
 .ledger-edit-form .role-hints{grid-column:1/-1}.ledger-edit-form select{width:100%}
 @media(max-width:860px){.staff-layout{grid-template-columns:minmax(0,1fr)}}
+/* マイページ: QRコードの大きなボタン */
+.qr-button{display:flex;align-items:center;gap:14px;margin:6px 0 14px;padding:18px 20px;border-radius:16px;background:var(--lime);color:var(--ink);text-decoration:none;font-size:19px;font-weight:900;box-shadow:0 8px 24px #0004}
+.qr-button svg{width:38px;height:38px;flex-shrink:0}.qr-button span{display:grid;gap:2px;line-height:1.3}.qr-button small{font-size:11.5px;font-weight:700;opacity:.8}
+.qr-button:focus-visible{outline:3px solid #fff;outline-offset:3px}.qr-button:active{transform:translateY(1px)}
+.qr-button-off{background:#ffffff1f;color:#fff;box-shadow:none;border:1px dashed #ffffff55}
+.line-send-button{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:0 0 14px;height:46px;border:0;border-radius:12px;background:#06c755;color:#fff;font-weight:800;font-size:14px}
+/* 受付係 */
+.reception-pick fieldset{display:grid;gap:8px;border:1px solid var(--line);border-radius:14px;padding:14px;margin:0 0 14px;background:#fff}.reception-pick legend{font-size:12px;font-weight:800;padding:0 6px}
+.reception-pick label{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--line);border-radius:10px;cursor:pointer}.reception-pick input{width:20px;height:20px;flex-shrink:0}.reception-pick span{display:grid;min-width:0}.reception-pick small{color:var(--muted);font-size:11.5px;overflow-wrap:anywhere}
+.reception-pick button{height:46px;padding:0 22px;border:0;border-radius:11px;background:var(--teal);color:#fff;font-weight:800}
+.reception-filter{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.reception-filter select,.reception-filter input{height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:#fff;font:inherit;max-width:100%}.reception-filter input{flex:1;min-width:180px}.reception-filter button{height:44px;padding:0 20px;border:0;border-radius:10px;background:var(--ink);color:#fff;font-weight:800}
+.reception-counts{margin:0 0 10px;font-size:14px}.reception-counts strong{font-size:20px}.reception-table .in{color:var(--teal)}.reception-table .not-yet{color:var(--muted)}

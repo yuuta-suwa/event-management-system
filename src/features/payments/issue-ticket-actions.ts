@@ -6,14 +6,15 @@ import {isLocalDemo,requireUser} from "@/server/authz";
 import {retryTransient} from "@/server/transient";
 import {hashTicketToken,issueTicketToken,qrTokenSecret} from "@/features/tickets/token";
 import {queueParticipantNotification} from "@/features/notifications/service";
+import {sendTicketToLineNow} from "@/features/notifications/send-ticket";
 import {deliverEmail,kickEmailDelivery,resendTicketEmail} from "@/features/email/service";
 import {markTicketPaid} from "./mark-paid";
 import {ISSUE_BASIS,issuePlan,type IssueBasis} from "./issue-domain";
 const schema=z.object({ticketId:z.string().min(1),basis:z.enum(ISSUE_BASIS).optional(),back:z.string().optional()});
-const backTo=(back:string|undefined,kind:"notice"|"error",code:string):never=>{
+const backTo=(back:string|undefined,kind:"notice"|"error",code:string,line?:string):never=>{
   const base=back&&back.startsWith("/participants")?back.split("?")[0]:"/participants";
   const eventId=back?.match(/[?&]event=([^&]+)/)?.[1];
-  redirect(`${base}?${eventId?`event=${eventId}&`:""}${kind}=${code}`);
+  redirect(`${base}?${eventId?`event=${eventId}&`:""}${kind}=${code}${line?`&line=${line}`:""}`);
 };
 /**
  * チケットの発行・送付(再送)。立替・招待など、入金の記録がなくてもチケットを使えるようにする管理者用の操作。
@@ -35,7 +36,12 @@ export async function issueAndSendTicket(formData:FormData){
     else{console.error("[issueAndSendTicket]",error);code="failed"}
   }
   kickEmailDelivery();
-  return backTo(back,code.startsWith("ticket_")?"notice":"error",code);
+  // 発行・再送できたら、LINE連携している方へはその場でQRコードも送り、結果を画面に出す
+  let line:string|undefined;
+  if(code.startsWith("ticket_")){
+    try{line=await sendTicketToLineNow(ticketId)}catch(error){console.error("[issueAndSendTicket:line]",error);line="failed"}
+  }
+  return backTo(back,code.startsWith("ticket_")?"notice":"error",code,line);
 }
 async function issueOnce(user:{id:string;role:string},ticketId:string,basis:IssueBasis|undefined):Promise<string>{
   const ticket=await db.ticket.findUnique({where:{id:ticketId},include:{event:true,checkin:true}});

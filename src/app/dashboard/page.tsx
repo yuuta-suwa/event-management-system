@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { CalendarDays, CalendarPlus, ChevronRight, CircleDollarSign, QrCode, TicketCheck, Users } from "lucide-react";
 import { signOut } from "@/auth";
-import { requireUser } from "@/server/authz";
+import {requireBackOffice} from "@/features/reception/access";
 import { listEvents } from "@/features/events/data";
 const roleName={SUPER_ADMIN:"スーパー管理者",EVENT_MANAGER:"イベント管理者",RECEPTION_STAFF:"受付スタッフ",PARTICIPANT:"参加者"};
 const statusLabel={DRAFT:"下書き",PUBLISHED:"受付中",CLOSED:"受付終了",CANCELLED:"中止",COMPLETED:"終了"};
 export default async function DashboardPage(){
-  const user=await requireUser();
+  const user=await requireBackOffice();
   const events=await listEvents(user);
   const today=new Date();today.setHours(0,0,0,0);
   const upcoming=events.filter(e=>e.status==="PUBLISHED"&&e.eventDate>=today).sort((a,b)=>a.eventDate.getTime()-b.eventDate.getTime());

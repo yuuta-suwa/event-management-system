@@ -1,7 +1,7 @@
 import Link from "next/link";
 import {notFound,redirect} from "next/navigation";
 import {AppHeader} from "@/components/app-header";
-import {requireUser} from "@/server/authz";
+import {requireBackOffice} from "@/features/reception/access";
 import {db} from "@/server/db";
 import {ledgerAccess} from "@/features/ledger/access";
 import {loadEditTarget,listRevisions} from "@/features/ledger/edit-data";
@@ -18,7 +18,7 @@ const errors:Record<string,string>={
   forbidden:"この記録を編集する権限がありません。",not_found:"この記録は編集できません（取消済み、または見つかりません）。",conflict:"他の操作と競合しました。もう一度お試しください。",
 };
 export default async function LedgerEditPage({searchParams}:{searchParams:Promise<{type?:string;id?:string;error?:string}>}){
-  const user=await requireUser(STAFF);
+  const user=await requireBackOffice(STAFF);
   const q=await searchParams;
   if(!isEditType(q.type)||!q.id)notFound();
   const target=await loadEditTarget(db,q.type,q.id);

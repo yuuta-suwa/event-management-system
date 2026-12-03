@@ -1,5 +1,5 @@
 import {notFound} from "next/navigation";
-import {requireUser} from "@/server/authz";
+import {requireBackOffice} from "@/features/reception/access";
 import {db} from "@/server/db";
 import {authorizeReportView} from "@/features/reports/view";
 import {kindLabel,statusLabel,type Snapshot} from "@/features/reports/domain";
@@ -9,7 +9,7 @@ const STAFF=["SUPER_ADMIN","EVENT_MANAGER","RECEPTION_STAFF"] as const;
 export const dynamic="force-dynamic";
 /** A4縦の印刷用ページ。ブラウザの「PDFとして保存」でPDFにできる。閲覧権限はサーバー側で確認し、閲覧を監査ログに残す。 */
 export default async function ReportPrintPage({params}:{params:Promise<{id:string}>}){
-  const user=await requireUser(STAFF);
+  const user=await requireBackOffice(STAFF);
   const {id}=await params;
   const view=await authorizeReportView(user,id);
   if(!view||view.report.status==="DRAFT")notFound();

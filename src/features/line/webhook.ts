@@ -1,5 +1,6 @@
 import {db} from "@/server/db";
 import {replyLineMessage} from "@/features/notifications/line";
+import {kickTicketsAfterLink} from "@/features/notifications/send-ticket";
 import {linkParticipantToLineUser,looksLikeLinkCode,normalizeLinkCode,recordFollow,recordUnfollow} from "./link";
 export type LineWebhookEvent={type?:string;webhookEventId?:string;replyToken?:string;source?:{type?:string;groupId?:string;userId?:string};message?:{type?:string;text?:string}};
 const FOLLOW_GUIDE="友だち追加ありがとうございます。\nイベントのチケットを購入・受取済みの方は、マイチケット画面から「LINEで登録・連携する」を押してLINE連携を行ってください。";
@@ -23,6 +24,7 @@ async function handleCodeMessage(userId:string,text:string):Promise<string|null>
   const participant=await db.participant.findFirst({where:{lineLinkCode:code}});
   if(!participant)return MESSAGES.notFound;
   const result=await db.$transaction(tx=>linkParticipantToLineUser(tx,{participantId:participant.id,lineUserId:userId,source:"CODE"}));
+  if(result==="LINKED")kickTicketsAfterLink(participant.id);
   return result==="LINKED"?MESSAGES.linked:result==="ALREADY_LINKED"?MESSAGES.already:result==="LINE_USER_LINKED_OTHER"?MESSAGES.lineUserTaken:MESSAGES.participantTaken;
 }
 export async function processLineEvents(events:LineWebhookEvent[]){
@@ -39,7 +41,8 @@ export async function processLineEvents(events:LineWebhookEvent[]){
     if(!await claimEvent(event))continue;
     let reply:string|null=null;
     try{
-      if(event.type==="follow"){const r=await db.$transaction(tx=>recordFollow(tx,userId));reply=r.matched?MESSAGES.welcomeBack:FOLLOW_GUIDE}
+      if(event.type==="follow"){const r=await db.$transaction(tx=>recordFollow(tx,userId));reply=r.matched?MESSAGES.welcomeBack:FOLLOW_GUIDE;
+        if(r.matched){const f=await db.lineFriend.findUnique({where:{lineUserId:userId},select:{participantId:true}});if(f?.participantId)kickTicketsAfterLink(f.participantId)}}
       else if(event.type==="unfollow"){await db.$transaction(tx=>recordUnfollow(tx,userId))}
       else if(event.type==="message"&&event.message?.type==="text"&&event.message.text)reply=await handleCodeMessage(userId,event.message.text);
     }catch{reply=MESSAGES.failed}

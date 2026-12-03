@@ -5,7 +5,11 @@ import { auth } from "@/auth";
 export async function requireUser(roles?: readonly UserRole[]) {
   const user = await validatedSessionUser();
   if (!user) redirect("/login");
-  if (roles && !roles.includes(user.role)) throw new Error("FORBIDDEN");
+  if (roles && !roles.includes(user.role)) {
+    // 受付スタッフが管理者用の画面・操作を開いたときは、エラー画面ではなく受付画面へ案内する(操作は実行しない)
+    if (user.role === "RECEPTION_STAFF") redirect("/checkin");
+    throw new Error("FORBIDDEN");
+  }
   return user;
 }
 

@@ -160,6 +160,7 @@ export async function deleteStaffAccount(user:Actor,input:{userId:string;handove
     await tx.staffProfile.updateMany({where:{userId:cur.id},data:{active:false}});
     await tx.session.deleteMany({where:{userId:cur.id}});
     await tx.account.deleteMany({where:{userId:cur.id}});
+    await tx.eventStaff.deleteMany({where:{userId:cur.id}});
     await tx.eventRoleAssignment.updateMany({where:{userId:cur.id},data:{active:false}});
     await tx.auditLog.create({data:{actorId:actor.id,action:"STAFF_ARCHIVED",entityType:"User",entityId:cur.id,before:snapshot as Prisma.InputJsonValue,after:{memo,handedOverEvents:handed,reason:"記録が残っているため、完全には削除せず「削除済み」にした"} as Prisma.InputJsonValue}});
     return {ok:true as const,mode:"ARCHIVED" as const};

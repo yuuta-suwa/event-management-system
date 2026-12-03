@@ -6,13 +6,13 @@ import {cancelStorePayment,correctStorePayment,createStorePayment,recordStorePay
 import {getStorePaymentView} from "@/features/collection/data";
 import {receiptMethods} from "@/features/collection/domain";
 import {storePaymentLabel} from "@/features/collection/remittance-domain";
-import {requireUser} from "@/server/authz";
+import {requireBackOffice} from "@/features/reception/access";
 const yen=(n:number)=>`¥${n.toLocaleString("ja-JP")}`;
 const date=(d:Date|null)=>d?d.toLocaleDateString("ja-JP",{timeZone:"Asia/Tokyo"}):"—";
 const notices:Record<string,string>={store_created:"支払先を登録しました。",store_paid:"支払を記録しました。",store_voided:"支払の記録を取り消しました。",store_cancelled:"支払予定を取り消しました。",store_corrected:"支払予定を訂正しました。",demo:"ローカルデモでは保存されません。"};
 const errors:Record<string,string>={invalid:"入力内容を確認してください。",forbidden:"この操作は決裁権者のみ可能です。",not_found:"対象が見つかりません。",expense_unavailable:"その経費はすでに店舗支払に紐づいているか、存在しません。",advance_expense:"立替の精算から計上された経費は、店舗支払に紐づけできません（二重計上の防止）。",exceeds_balance:"未払残高を超える金額は登録できません。",already_voided:"すでに取り消し済みです。",already_cancelled:"すでに取り消し済みです。",has_payments:"支払の記録が残っています。先に支払の記録を取り消してください。",below_paid:"支払済みの金額より小さい予定額にはできません。",amount_linked:"既存の経費に紐づいた予定の金額は変更できません（経費側と一致させるため）。",plan_cancelled:"取り消し済みの支払予定です。",conflict:"他の操作と競合しました。もう一度お試しください。"};
 export default async function StorePaymentsPage({searchParams}:{searchParams:Promise<{event?:string;notice?:string;error?:string}>}){
-  const user=await requireUser(["SUPER_ADMIN","EVENT_MANAGER","RECEPTION_STAFF"]);
+  const user=await requireBackOffice(["SUPER_ADMIN","EVENT_MANAGER","RECEPTION_STAFF"]);
   const q=await searchParams;
   const events=await listAccessibleEvents(user);
   const eventId=events.find(e=>e.id===q.event)?.id??events[0]?.id;

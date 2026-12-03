@@ -19,16 +19,19 @@ describe.skipIf(!enabled)("通知ジョブ処理の期限切れガード（実DB
     globalThis.fetch=(async(_i:RequestInfo|URL,init?:RequestInit)=>{pushes.push(String(init?.body??""));return new Response("{}",{status:200})}) as typeof fetch;
   });
   afterAll(async()=>{globalThis.fetch=realFetch;await db?.$disconnect()});
-  it("開催済みイベントの当日通知は送らず取消し、これから開催のイベントの通知と申込通知は送る",async()=>{
+  it("開催済みイベントの当日通知と、48時間より古く残った申込通知は送らず取り消し、これから開催の通知と新しい申込通知は送る",async()=>{
     pushes=[];
     const stale=await db.notificationJob.create({data:{eventId:ids.past,type:"EVENT_DAY_OF",scheduledAt:new Date(Date.now()-13*86400000),payload:{participantId:ids.participantA}}});
     const lateApplication=await db.notificationJob.create({data:{eventId:ids.past,type:"APPLICATION",scheduledAt:new Date(Date.now()-13*86400000),payload:{participantId:ids.participantA}}});
+    const freshApplication=await db.notificationJob.create({data:{eventId:ids.past,type:"APPLICATION",scheduledAt:new Date(Date.now()-60*60*1000),payload:{participantId:ids.participantA}}});
     const valid=await db.notificationJob.create({data:{eventId:ids.future,type:"EVENT_EVE",scheduledAt:new Date(Date.now()-60000),payload:{participantId:ids.participantB}}});
     const result=await svc.processDueNotificationJobs(500);
     expect(result.skipped).toBeGreaterThanOrEqual(1);
     expect((await db.notificationJob.findUniqueOrThrow({where:{id:stale.id}})).status).toBe("CANCELLED");
     expect((await db.notificationJob.findUniqueOrThrow({where:{id:valid.id}})).status).toBe("SENT");
-    expect((await db.notificationJob.findUniqueOrThrow({where:{id:lateApplication.id}})).status).toBe("SENT");
+    // 定期実行が長く止まっていたあとに古い案内が一斉に届かないように、古いものは取り消す
+    expect((await db.notificationJob.findUniqueOrThrow({where:{id:lateApplication.id}})).status).toBe("CANCELLED");
+    expect((await db.notificationJob.findUniqueOrThrow({where:{id:freshApplication.id}})).status).toBe("SENT");
     const a=await db.participant.findUniqueOrThrow({where:{id:ids.participantA}});
     const sentToA=pushes.map(b=>JSON.parse(b)).filter(b=>b.to===a.lineUserId).map(b=>b.messages[0].text as string);
     expect(sentToA).toHaveLength(1);expect(sentToA[0]).toContain("お申し込み");expect(sentToA.join("")).not.toContain("本日は");

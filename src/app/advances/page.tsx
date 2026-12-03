@@ -5,14 +5,14 @@ import {listAccessibleEvents} from "@/features/collection/access";
 import {cancelExpenseAdvance,cancelFeeAdvance,confirmExpenseAdvance,confirmFeeAdvance,decideExpenseAdvance,recordExpenseSettlement,recordFeeAdvance,recordFeeRecovery,requestExpenseAdvance,resubmitExpenseAdvance} from "@/features/collection/advance-actions";
 import {getAdvancesView} from "@/features/collection/data";
 import {expenseStatusLabel,receiptMethods,type ExpenseAdvanceStatus} from "@/features/collection/domain";
-import {requireUser} from "@/server/authz";
+import {requireBackOffice} from "@/features/reception/access";
 const yen=(n:number)=>`¥${n.toLocaleString("ja-JP")}`;
 const feeLabel:Record<string,string>={PLANNED:"立替予定",OPEN:"未回収",PARTIALLY_RECOVERED:"一部回収",RECOVERED:"回収済み",CANCELLED:"取消"};
 const notices:Record<string,string>={fee_planned:"参加費の立替予定を登録しました。実際に立て替えたら「立替を実行済みにする」を押してください。",fee_confirmed:"立替を実行済みにしました。回収の記録ができます。",expense_planned:"経費の立替予定を登録しました。実際に立て替えたら「立替を実行済みにして申請」を押してください。",expense_confirmed:"立替を実行済みにして、精算を申請しました。",fee_saved:"参加費立替を登録しました。",recovery_saved:"回収を登録しました。",fee_cancelled:"参加費立替を取り消しました。",expense_requested:"経費立替を申請しました。",expense_reviewing:"確認中にしました。",expense_approved:"承認しました。経費に計上されました。",expense_returned:"差し戻しました。",expense_cancelled:"申請を取り消しました。",expense_resubmitted:"修正して再申請しました。",settlement_saved:"精算を登録しました。",demo:"ローカルデモでは保存されません。"};
 const errors:Record<string,string>={invalid:"入力内容を確認してください。",forbidden:"この操作を行う権限がありません。",not_found:"対象が見つかりません。",invalid_transition:"現在の状態ではこの操作はできません。",exceeds_balance:"残高を超える金額は登録できません。",has_records:"回収の記録があるため取り消せません。",target_not_found:"対象が見つかりません。",self_approval:"ご自身の申請は承認できません。別の決裁権者が操作してください。",reason_required:"差戻しの理由を入力してください。",exceeds_custody:"集金担当者の預り金残高を超える相殺はできません。",invalid_collector:"集金担当者として登録されていないユーザーです。",conflict:"他の操作と競合しました。もう一度お試しください。"};
 const chip=(s:string)=>s==="PLANNED"?"pending":s==="SETTLED"||s==="RECOVERED"?"paid":s==="CANCELLED"||s==="RETURNED"?"cancelled":s==="REQUESTED"||s==="REVIEWING"||s==="OPEN"?"unpaid":"pending";
 export default async function AdvancesPage({searchParams}:{searchParams:Promise<{event?:string;notice?:string;error?:string}>}){
-  const user=await requireUser(["SUPER_ADMIN","EVENT_MANAGER","RECEPTION_STAFF"]);
+  const user=await requireBackOffice(["SUPER_ADMIN","EVENT_MANAGER","RECEPTION_STAFF"]);
   const q=await searchParams;
   const events=await listAccessibleEvents(user);
   const eventId=events.find(e=>e.id===q.event)?.id??events[0]?.id;

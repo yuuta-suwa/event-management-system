@@ -1,7 +1,7 @@
 import Link from "next/link";
 import {BookOpen,Download,Lock,Printer} from "lucide-react";
 import {AppHeader} from "@/components/app-header";
-import {requireUser} from "@/server/authz";
+import {requireBackOffice} from "@/features/reception/access";
 import {db} from "@/server/db";
 import {buildLedger} from "@/features/ledger/data";
 import {ledgerEventScope} from "@/features/ledger/access";
@@ -11,7 +11,7 @@ const yen=(n:number)=>`¥${n.toLocaleString("ja-JP")}`;
 const jst=(d:Date)=>d.toLocaleString("ja-JP",{timeZone:"Asia/Tokyo",month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"});
 const jstFull=(d:Date)=>d.toLocaleString("ja-JP",{timeZone:"Asia/Tokyo",year:"numeric",month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"});
 export default async function LedgerPage({searchParams}:{searchParams:Promise<{event?:string;notice?:string}>}){
-  const user=await requireUser(STAFF);
+  const user=await requireBackOffice(STAFF);
   const q=await searchParams;
   // 閲覧できるのは、管理者(全イベント)・担当イベントの管理者・決裁権者に指定されたイベント。
   const mine=await db.event.findMany({where:ledgerEventScope(user),orderBy:{eventDate:"desc"},select:{id:true,name:true},take:200});

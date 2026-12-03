@@ -1,7 +1,7 @@
 import {notFound} from "next/navigation";
 import {ShieldCheck} from "lucide-react";
 import {AppHeader} from "@/components/app-header";
-import {requireUser} from "@/server/authz";
+import {requireBackOffice} from "@/features/reception/access";
 import {db} from "@/server/db";
 import {assignApproverDirect,cancelApproverChange,confirmApproverChange,requestApproverChange} from "@/features/ledger/approver-actions";
 import {EMERGENCY_APPROVALS_REQUIRED} from "@/features/ledger/approver-domain";
@@ -11,7 +11,7 @@ const errors:Record<string,string>={invalid:"入力内容を確認してくだ�
 const status:Record<string,string>={PENDING:"確認待ち",COMPLETED:"完了",CANCELLED:"取消"};
 const jst=(d:Date|null)=>d?d.toLocaleString("ja-JP",{timeZone:"Asia/Tokyo",month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"}):"—";
 export default async function ApproverPage({params,searchParams}:{params:Promise<{id:string}>;searchParams:Promise<{notice?:string;error?:string}>}){
-  const user=await requireUser(STAFF);
+  const user=await requireBackOffice(STAFF);
   const [{id},q]=await Promise.all([params,searchParams]);
   const event=await db.event.findUnique({where:{id},select:{id:true,name:true,managerId:true}});
   if(!event)notFound();

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import {FileText} from "lucide-react";
 import {AppHeader} from "@/components/app-header";
-import {requireUser} from "@/server/authz";
+import {requireBackOffice} from "@/features/reception/access";
 import {db} from "@/server/db";
 import {loadReportRights} from "@/features/reports/build";
 import {canCreate,canViewKind,kindLabel,statusLabel,type ReportKind} from "@/features/reports/domain";
@@ -11,7 +11,7 @@ const notices:Record<string,string>={demo:"ローカルデモでは保存され�
 const errors:Record<string,string>={forbidden:"この報告書を作成する権限がありません。",not_found:"イベントが見つかりません。",conflict:"他の操作と競合しました。もう一度お試しください。"};
 const jst=(d:Date)=>d.toLocaleString("ja-JP",{timeZone:"Asia/Tokyo",month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"});
 export default async function ReportsPage({searchParams}:{searchParams:Promise<{event?:string;notice?:string;error?:string}>}){
-  const user=await requireUser(STAFF);
+  const user=await requireBackOffice(STAFF);
   const q=await searchParams;
   const events=await db.event.findMany({where:user.role==="SUPER_ADMIN"?{}:{OR:[{managerId:user.id},{roleAssignments:{some:{userId:user.id,active:true}}}]},orderBy:{eventDate:"desc"},select:{id:true,name:true},take:100});
   const eventId=events.find(e=>e.id===q.event)?.id??events[0]?.id;

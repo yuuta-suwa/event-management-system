@@ -4,6 +4,7 @@ import {issueRegistrationToken} from "@/features/participants/registration-token
 import {qrTokenSecret} from "@/features/tickets/token";
 import {fetchLineIdentity,lineLoginConfig,loginCookieName,sameNonce,verifyLoginState} from "@/features/line/login";
 import {linkParticipantToLineUser} from "@/features/line/link";
+import {kickTicketsAfterLink} from "@/features/notifications/send-ticket";
 function cookieValue(header:string|null,name:string){return header?.split(";").map(p=>p.trim()).find(p=>p.startsWith(`${name}=`))?.slice(name.length+1)}
 export async function GET(request:Request){
   const url=new URL(request.url);const origin=process.env.NEXT_PUBLIC_APP_URL??url.origin;
@@ -20,6 +21,7 @@ export async function GET(request:Request){
     const result=await db.$transaction(tx=>linkParticipantToLineUser(tx,{participantId:registration.participantId,lineUserId:identity.userId,displayName:identity.name,source:"LINE_LOGIN",friendFlag:identity.friendFlag}));
     if(result==="LINE_USER_LINKED_OTHER"||result==="PARTICIPANT_LINKED_OTHER")notice="line-conflict";
     else if(identity.friendFlag!==true){const now=await db.participant.findUnique({where:{id:registration.participantId},select:{lineConnected:true}});if(!now?.lineConnected)notice="line-need-friend"}
+    if(notice==="line-linked")kickTicketsAfterLink(registration.participantId);
   }catch{notice="line-login-failed"}
   const response=NextResponse.redirect(`${myPage}?notice=${notice}`);
   response.cookies.set(loginCookieName,"",{maxAge:0,path:"/api/line/login"});

@@ -13,10 +13,10 @@ export type UnclaimedTicketRow={ticketId:string;ticketNumber:string;eventName:st
 export async function listUnclaimedTickets(user:{id:string;role:UserRole},q?:string,eventId?:string):Promise<UnclaimedTicketRow[]>{if(isLocalDemo())return [];const rows=await db.ticket.findMany({where:{...(eventId?{eventId}:{}),claimed:false,orderId:{not:null},status:{notIn:["CANCELLED","EXPIRED"]},...(user.role==="SUPER_ADMIN"?{}:{event:{OR:[{managerId:user.id},{staff:{some:{userId:user.id}}}]}}),...(q?{OR:[{ticketNumber:{contains:q,mode:"insensitive"}},{order:{buyer:{name:{contains:q,mode:"insensitive"}}}}]}:{})},include:{event:true,order:{include:{buyer:true}}},orderBy:{createdAt:"desc"}});return rows.flatMap(t=>t.order?[{ticketId:t.id,ticketNumber:t.ticketNumber,eventName:t.event.name,buyerName:t.order.buyer.name,orderQuantity:t.order.quantity,createdAt:t.createdAt}]:[])}
 
 
-export type EventOption={id:string;name:string;eventDate:Date;count:number};
+export type EventOption={id:string;name:string;eventDate:Date;count:number;lineNotifications?:boolean};
 /** 参加者画面のイベント切り替え用。自分が見られるイベントだけを、開催日の新しい順に返す(申込件数つき)。 */
 export async function listEventOptions(user:{id:string;role:UserRole}):Promise<EventOption[]>{
   if(isLocalDemo())return [{id:"e1",name:"秋のビジネス交流会 2026",eventDate:new Date("2026-09-12"),count:demo.length}];
-  const rows=await db.event.findMany({where:user.role==="SUPER_ADMIN"?{}:{OR:[{managerId:user.id},{staff:{some:{userId:user.id}}}]},orderBy:{eventDate:"desc"},take:200,select:{id:true,name:true,eventDate:true,_count:{select:{registrations:true}}}});
-  return rows.map(e=>({id:e.id,name:e.name,eventDate:e.eventDate,count:e._count.registrations}));
+  const rows=await db.event.findMany({where:user.role==="SUPER_ADMIN"?{}:{OR:[{managerId:user.id},{staff:{some:{userId:user.id}}}]},orderBy:{eventDate:"desc"},take:200,select:{id:true,name:true,eventDate:true,lineNotifications:true,_count:{select:{registrations:true}}}});
+  return rows.map(e=>({id:e.id,name:e.name,eventDate:e.eventDate,count:e._count.registrations,lineNotifications:e.lineNotifications}));
 }

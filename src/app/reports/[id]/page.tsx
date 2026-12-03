@@ -1,7 +1,7 @@
 import Link from "next/link";
 import {notFound} from "next/navigation";
 import {AppHeader} from "@/components/app-header";
-import {requireUser} from "@/server/authz";
+import {requireBackOffice} from "@/features/reception/access";
 import {authorizeReportView} from "@/features/reports/view";
 import {kindLabel,lineReportText,statusLabel,canTransition,type Snapshot} from "@/features/reports/domain";
 import {approveReport,createReportShare,returnReport,reviseReport,startReportReview,submitReport} from "@/features/reports/actions";
@@ -12,7 +12,7 @@ const notices:Record<string,string>={draft_saved:"下書きを保存しました
 const errors:Record<string,string>={forbidden:"この操作を行う権限がありません（提出者本人は承認できません）。",not_allowed:"現在の状態ではこの操作はできません。",note_required:"差戻しにはコメントが必要です。",not_found:"対象が見つかりません。",not_submitted:"下書きは共有できません。先に提出してください。",conflict:"他の操作と競合しました。"};
 const jst=(d:Date|null)=>d?d.toLocaleString("ja-JP",{timeZone:"Asia/Tokyo",month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"}):"—";
 export default async function ReportPage({params,searchParams}:{params:Promise<{id:string}>;searchParams:Promise<{notice?:string;error?:string;share?:string;details?:string}>}){
-  const user=await requireUser(STAFF);
+  const user=await requireBackOffice(STAFF);
   const [{id},q]=await Promise.all([params,searchParams]);
   const view=await authorizeReportView(user,id);
   if(!view)notFound();

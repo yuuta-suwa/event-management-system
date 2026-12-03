@@ -5,13 +5,13 @@ import {listAccessibleEvents} from "@/features/collection/access";
 import {assignCollector,recordReceipt,setCollectorRole,voidReceipt} from "@/features/collection/actions";
 import {getCollectionView} from "@/features/collection/data";
 import {receiptMethods} from "@/features/collection/domain";
-import {requireUser} from "@/server/authz";
+import {requireBackOffice} from "@/features/reception/access";
 const yen=(n:number)=>`¥${n.toLocaleString("ja-JP")}`;
 const statusLabel:Record<string,string>={UNPAID:"未入金",PARTIAL:"一部入金",PAID:"入金済",OVERPAID:"過入金"};
 const notices:Record<string,string>={saved:"入金を登録しました。",voided:"入金を取り消しました。",assigned:"集金担当者を更新しました。",collector_added:"集金担当者を追加しました。",collector_removed:"集金担当者を外しました。",demo:"ローカルデモでは保存されません。"};
 const errors:Record<string,string>={invalid:"入力内容を確認してください。",forbidden:"この操作を行う権限がありません。",target_not_found:"対象が見つかりません。",already_paid:"すでに全額入金済みです。",overpayment:"未収金を超える金額は登録できません。",conflict:"他の操作と競合しました。もう一度お試しください。",fully_paid_lock:"全額入金済みの入金は取り消せません。入金管理で状態を変更してください。",receipt_not_found:"入金記録が見つかりません。",already_voided:"すでに取り消し済みです。",invalid_collector:"集金担当者として登録されていないユーザーです。"};
 export default async function CollectionPage({searchParams}:{searchParams:Promise<{event?:string;notice?:string;error?:string}>}){
-  const user=await requireUser(["SUPER_ADMIN","EVENT_MANAGER","RECEPTION_STAFF"]);
+  const user=await requireBackOffice(["SUPER_ADMIN","EVENT_MANAGER","RECEPTION_STAFF"]);
   const q=await searchParams;
   const events=await listAccessibleEvents(user);
   const eventId=events.find(e=>e.id===q.event)?.id??events[0]?.id;

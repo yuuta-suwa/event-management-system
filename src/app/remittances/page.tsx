@@ -5,14 +5,14 @@ import {listAccessibleEvents} from "@/features/collection/access";
 import {adjustRemittanceAmount,cancelRemittance,confirmRemittanceReceived,createRemittance,reportRemittanceSent} from "@/features/collection/remittance-actions";
 import {getRemittanceView} from "@/features/collection/data";
 import {receiptMethods} from "@/features/collection/domain";
-import {requireUser} from "@/server/authz";
+import {requireBackOffice} from "@/features/reception/access";
 const yen=(n:number)=>`¥${n.toLocaleString("ja-JP")}`;
 const date=(d:Date|null)=>d?d.toLocaleDateString("ja-JP",{timeZone:"Asia/Tokyo"}):"—";
 const notices:Record<string,string>={remittance_created:"送金予定を登録しました。",remittance_reported:"送金済みを報告しました。決裁権者の受領確認をお待ちください。",remittance_received:"受領を確認し、照合が完了しました。",remittance_discrepancy:"差異ありとして記録しました。送金側が金額を訂正すると照合できます。",remittance_adjusted:"送金額を訂正しました。",remittance_cancelled:"送金を取り消しました。",demo:"ローカルデモでは保存されません。"};
 const errors:Record<string,string>={invalid:"入力内容を確認してください。",forbidden:"この操作を行う権限がありません。",not_found:"対象が見つかりません。",invalid_transition:"現在の状態ではこの操作はできません。",exceeds_custody:"預り金残高を超える金額は送金できません。",invalid_recipient:"送金先は決裁権者である必要があります。",self_remittance:"ご自身には送金できません。",reason_required:"理由を入力してください。",conflict:"他の操作と競合しました。もう一度お試しください。"};
 const chip=(s:string)=>s==="RECEIVED"?"paid":s==="CANCELLED"?"cancelled":s==="DISCREPANCY"?"unpaid":"pending";
 export default async function RemittancesPage({searchParams}:{searchParams:Promise<{event?:string;notice?:string;error?:string}>}){
-  const user=await requireUser(["SUPER_ADMIN","EVENT_MANAGER","RECEPTION_STAFF"]);
+  const user=await requireBackOffice(["SUPER_ADMIN","EVENT_MANAGER","RECEPTION_STAFF"]);
   const q=await searchParams;
   const events=await listAccessibleEvents(user);
   const eventId=events.find(e=>e.id===q.event)?.id??events[0]?.id;

@@ -37,3 +37,11 @@ export function isStaleReminder(input:{type:string;scheduledAt:Date;eventStart:D
   if(input.type==="EVENT_EVE"&&now>=parseJstDateTime(formatJstDate(input.eventStart)))return true;
   return false;
 }
+
+/** 申込・入金・チケットなど、その場で送るはずの通知。長く送られずに残ったものは、あとから送らない(古い案内が一斉に届くのを防ぐ)。 */
+const transactional=new Set(["APPLICATION","PAYMENT_CONFIRMED","TICKET","PAYMENT_REMINDER"]);
+export const TRANSACTIONAL_MAX_AGE_MS=48*60*60*1000;
+export function isExpiredTransactional(input:{type:string;scheduledAt:Date;now?:Date}){
+  if(!transactional.has(input.type))return false;
+  return input.scheduledAt.getTime()<(input.now??new Date()).getTime()-TRANSACTIONAL_MAX_AGE_MS;
+}

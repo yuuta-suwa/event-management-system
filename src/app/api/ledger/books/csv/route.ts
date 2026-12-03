@@ -2,11 +2,13 @@ import {NextResponse} from "next/server";
 import {loadBook} from "@/features/ledger/books";
 import {bookCsv} from "@/features/ledger/books-csv";
 import {isLocalDemo,validatedSessionUser} from "@/server/authz";
+import {isReceptionOnly} from "@/features/reception/access";
 import {db} from "@/server/db";
 export const dynamic="force-dynamic";
 export async function GET(request:Request){
   const user=await validatedSessionUser();
   if(!user)return NextResponse.json({error:"UNAUTHENTICATED"},{status:401});
+  if(await isReceptionOnly(user))return NextResponse.json({error:"FORBIDDEN"},{status:403});
   if(isLocalDemo()||!(user.role==="SUPER_ADMIN"||user.role==="EVENT_MANAGER"||user.role==="RECEPTION_STAFF"))return NextResponse.json({error:"FORBIDDEN"},{status:403});
   const q=new URL(request.url).searchParams;
   const year=/^20\d{2}$/.test(q.get("year")??"")?Number(q.get("year")):new Date().getFullYear();

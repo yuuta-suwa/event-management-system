@@ -1,7 +1,7 @@
 import Link from "next/link";
 import {BookOpen,CalendarRange,Download,Printer,Users} from "lucide-react";
 import {AppHeader} from "@/components/app-header";
-import {requireUser} from "@/server/authz";
+import {requireBackOffice} from "@/features/reception/access";
 import {loadBook} from "@/features/ledger/books";
 import {addPastEvent} from "@/features/roster/event-actions";
 const STAFF=["SUPER_ADMIN","EVENT_MANAGER","RECEPTION_STAFF"] as const;
@@ -11,7 +11,7 @@ const time=(d:Date|null)=>d?d.toLocaleTimeString("ja-JP",{timeZone:"Asia/Tokyo",
 const payLabel:Record<string,string>={PAID:"入金済",PENDING:"入金待ち",UNPAID:"未入金"};
 const addErrors:Record<string,string>={invalid_name:"イベント名は2〜120文字で入力してください。",invalid_date:"開催日を入力してください。",invalid_price:"参加費は0以上の整数で入力してください。",forbidden:"イベントを追加できるのは、システム管理者・イベント管理者です。"};
 export default async function LedgerBooksPage({searchParams}:{searchParams:Promise<{year?:string;month?:string;notice?:string;error?:string}>}){
-  const user=await requireUser(STAFF);
+  const user=await requireBackOffice(STAFF);
   const q=await searchParams;
   const year=/^20\d{2}$/.test(q.year??"")?Number(q.year):new Date().getFullYear();
   const month=/^(?:[1-9]|1[0-2])$/.test(q.month??"")?Number(q.month):undefined;
