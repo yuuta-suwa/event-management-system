@@ -12,3 +12,12 @@ storage/evidences/*
 tmp/
 .env.*
 !.env.example
+
+# Ver3.5 W0 hardening: keys, certificates, local DB copies and browser artifacts
+*.pem
+*.key
+*.p12
+*.sqlite
+*.db
+test-results/
+playwright-report/

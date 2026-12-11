@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Separate FastAPI/Vanilla JS app (LEI STYLE PAYMENT); not part of the Next.js build.
+    "lei-style-payment/**",
   ]),
 ]);
 
