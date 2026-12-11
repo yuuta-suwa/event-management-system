@@ -13,6 +13,21 @@ Ver.3.3を継承した架空データ用のローカル検証版です。今回�
 - `docs/API_ENDPOINTS_Ver3.4.md` と `docs/openapi_Ver3.4.json`：API一覧・入出力。
 - `CLAUDE.md`：開発継続時の不変条件。
 
+## Ver.3.5 UI（W1）— 確定すりガラスUI【開発中・本番公開不可】
+
+2026-12-11、Ver3.4を継承して確定デザイン（`docs/ver35_handoff/assets/approved_dashboard.png`）のUIを実装しました。報酬計算・税額・承認ハッシュ・DBスキーマは変更していません（凍結ファイルのSHA256を自動テストで検査）。
+
+- 記録：`docs/ver35/QA_BASELINE_20261211.md`（変更前113/113）、`docs/ver35/ADR-0001_ver35_ui_phase.md`、`docs/ver35/TEST_REPORT_Ver3.5_W1.md`（変更後132/132、E2E 127/127）
+- 実画面：`docs/qa/screens_v35/`、比較画像 `docs/qa/compare_approved_vs_v35.png`
+
+```bash
+# 承認画像と同じ架空数値で画面を確認（新しい一時DBを使う）
+DEMO_MODE=1 LINE_MODE=dry_run PAYMENT_DB_PATH=/tmp/lei-design.sqlite3 PYTHONPATH=. .venv/bin/python scripts/seed_ui_design_scenario.py --period 2026-11
+PAYMENT_DB_PATH=/tmp/lei-design.sqlite3 bash scripts/run_demo.sh   # http://127.0.0.1:8765/?period=2026-11
+# ブラウザE2E
+DEMO_MODE=1 PAYMENT_DB_PATH=/tmp/lei-design.sqlite3 PYTHONPATH=. .venv/bin/python tests/browser_smoke_v35.py --period 2026-11
+```
+
 ## 起動とテスト
 
 Python 3.11以上を想定、検証環境は3.12。依存関係取得にはネットワークが必要です。

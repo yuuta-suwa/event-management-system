@@ -1,0 +1,918 @@
+{
+  "started_at": "2026-12-11T12:55:24.920762+00:00",
+  "real_http": true,
+  "external_line_delivery": false,
+  "period": "2026-12",
+  "checks": [
+    {
+      "name": "UI-01 order: 3KPI > alert > next > 6 stages > LINE link",
+      "passed": true,
+      "details": [
+        119.890625,
+        320.984375,
+        467.375,
+        707.765625,
+        933.109375
+      ]
+    },
+    {
+      "name": "UI-01 exactly 3 KPIs",
+      "passed": true
+    },
+    {
+      "name": "UI-01 exactly 6 stages",
+      "passed": true
+    },
+    {
+      "name": "header shows 報酬管理 + 自動照合",
+      "passed": true
+    },
+    {
+      "name": "UI-10 KPI values equal API",
+      "passed": true,
+      "details": {
+        "ui": [
+          6,
+          4,
+          1
+        ],
+        "api": {
+          "total": 8,
+          "submitted": 6,
+          "unsubmitted": 2,
+          "not_started": 1,
+          "draft": 1,
+          "returned": 0,
+          "matched": 4,
+          "mismatched": 1,
+          "unreconciled": 3,
+          "staff_approved": 3,
+          "owner_approved": 2,
+          "accounting_accepted": 4,
+          "company_transfer_recorded": 2,
+          "company_transfer_complete": 2,
+          "receipt_confirmed": 1,
+          "complete": 1,
+          "incomplete": 7,
+          "exceptions": 1,
+          "overdue": 1
+        }
+      }
+    },
+    {
+      "name": "UI-10 stage values equal API",
+      "passed": true,
+      "details": {
+        "ui": [
+          6,
+          4,
+          3,
+          2,
+          2,
+          1
+        ],
+        "api": [
+          6,
+          4,
+          3,
+          2,
+          2,
+          1
+        ]
+      }
+    },
+    {
+      "name": "UI-10 denominators equal population",
+      "passed": true,
+      "details": [
+        "/ 8"
+      ]
+    },
+    {
+      "name": "UI-10 KPI sub-lines",
+      "passed": true,
+      "details": [
+        "未申請 2件",
+        "差異 1件・未照合 3件",
+        "本人入金確認 1件"
+      ]
+    },
+    {
+      "name": "UI-10 matched+mismatch+unreconciled = population",
+      "passed": true
+    },
+    {
+      "name": "alert names the mismatch count",
+      "passed": true,
+      "details": "差異 1件を確認してください\n\n確認する"
+    },
+    {
+      "name": "next list distinguishes mismatch and unreconciled",
+      "passed": true,
+      "details": [
+        "1件",
+        "3件",
+        "1件"
+      ]
+    },
+    {
+      "name": "aggregation time and scope are always shown",
+      "passed": true,
+      "details": "更新 21:55\n·\n全事業\n·\n対象 8件 / 8名\n検証版・架空データ"
+    },
+    {
+      "name": "design-image constants absent when API differs",
+      "passed": true
+    },
+    {
+      "name": "UI-07 差異 CTA lists exactly the mismatched cases",
+      "passed": true,
+      "details": 1
+    },
+    {
+      "name": "UI-07 drill panel receives focus",
+      "passed": true
+    },
+    {
+      "name": "UI-07 drill row opens authorized statement",
+      "passed": true
+    },
+    {
+      "name": "未照合 row lists unreconciled incl. unsubmitted",
+      "passed": true,
+      "details": 3
+    },
+    {
+      "name": "closing drill returns focus to its row",
+      "passed": true
+    },
+    {
+      "name": "UI-13 Enter on focused row opens list",
+      "passed": true
+    },
+    {
+      "name": "UI-13 Tab order: skip link > nav > filters > alert CTA > next rows",
+      "passed": true,
+      "details": [
+        "skip-link",
+        "home",
+        "claims",
+        "statement",
+        "archive",
+        "settings",
+        "btn ghost full",
+        "management-period",
+        "management-business",
+        "sr-only focusable",
+        "alert-cta",
+        "next-mismatch",
+        "next-unreconciled",
+        "next-overdue"
+      ]
+    },
+    {
+      "name": "UI-13 focus ring visible",
+      "passed": true,
+      "details": "rgba(80, 65, 233, 0.38) 0px 0px 0px 3px"
+    },
+    {
+      "name": "period selector lists 13+ months in Japanese",
+      "passed": true,
+      "details": [
+        "2026年12月",
+        "2026年11月",
+        "2026年10月"
+      ]
+    },
+    {
+      "name": "UI-11 past month updates URL",
+      "passed": true,
+      "details": "http://127.0.0.1:35767/?period=2025-12"
+    },
+    {
+      "name": "zero population shows dedicated state, never \"complete\"",
+      "passed": true
+    },
+    {
+      "name": "period returns to scenario",
+      "passed": true
+    },
+    {
+      "name": "business filter offers 全事業 + DB businesses",
+      "passed": true,
+      "details": [
+        "全事業",
+        "通信事業"
+      ]
+    },
+    {
+      "name": "business filter narrows via API and URL",
+      "passed": true
+    },
+    {
+      "name": "UI-04 frost surface is >=0.76 opaque white (readable without blur)",
+      "passed": true,
+      "details": "rgba(255, 255, 255, 0.78)"
+    },
+    {
+      "name": "WCAG AA contrast .kpi-sub >= 4.5",
+      "passed": true,
+      "details": 6.78
+    },
+    {
+      "name": "WCAG AA contrast .next-note >= 4.5",
+      "passed": true,
+      "details": 6.78
+    },
+    {
+      "name": "WCAG AA contrast .stage-total >= 4.5",
+      "passed": true,
+      "details": 6.78
+    },
+    {
+      "name": "WCAG AA contrast .title-meta >= 4.5",
+      "passed": true,
+      "details": 6.51
+    },
+    {
+      "name": "V35-007 reduce-transparency toggle removes blur and makes panels opaque",
+      "passed": true,
+      "details": {
+        "bf": "none",
+        "bg": "rgb(255, 255, 255)"
+      }
+    },
+    {
+      "name": "reduce-transparency preference persists",
+      "passed": true
+    },
+    {
+      "name": "UI-05 prefers-contrast:more renders opaque panels",
+      "passed": true,
+      "details": "rgb(255, 255, 255)"
+    },
+    {
+      "name": "reduced-motion shortens transitions",
+      "passed": true,
+      "details": "1e-05s"
+    },
+    {
+      "name": "owner PC1440 dashboard no horizontal overflow",
+      "passed": true,
+      "details": {
+        "viewport": 1440,
+        "scroll": 1440
+      }
+    },
+    {
+      "name": "UI-03 owner PC1440 tap targets >=44px",
+      "passed": true,
+      "details": []
+    },
+    {
+      "name": "PC1440 3 KPIs side by side",
+      "passed": true,
+      "details": [
+        151,
+        151,
+        151
+      ]
+    },
+    {
+      "name": "owner PC1440 claims no horizontal overflow",
+      "passed": true,
+      "details": {
+        "viewport": 1440,
+        "scroll": 1440
+      }
+    },
+    {
+      "name": "owner PC1440 statement no horizontal overflow",
+      "passed": true,
+      "details": {
+        "viewport": 1440,
+        "scroll": 1440
+      }
+    },
+    {
+      "name": "owner PC1440 archive no horizontal overflow",
+      "passed": true,
+      "details": {
+        "viewport": 1440,
+        "scroll": 1440
+      }
+    },
+    {
+      "name": "owner PC1440 line no horizontal overflow",
+      "passed": true,
+      "details": {
+        "viewport": 1440,
+        "scroll": 1440
+      }
+    },
+    {
+      "name": "owner PC1440 notifications no horizontal overflow",
+      "passed": true,
+      "details": {
+        "viewport": 1440,
+        "scroll": 1440
+      }
+    },
+    {
+      "name": "owner PC1440 audit no horizontal overflow",
+      "passed": true,
+      "details": {
+        "viewport": 1440,
+        "scroll": 1440
+      }
+    },
+    {
+      "name": "owner PC1280 dashboard no horizontal overflow",
+      "passed": true,
+      "details": {
+        "viewport": 1280,
+        "scroll": 1280
+      }
+    },
+    {
+      "name": "UI-03 owner PC1280 tap targets >=44px",
+      "passed": true,
+      "details": []
+    },
+    {
+      "name": "PC1280 3 KPIs side by side",
+      "passed": true,
+      "details": [
+        151,
+        151,
+        151
+      ]
+    },
+    {
+      "name": "owner PC1280 claims no horizontal overflow",
+      "passed": true,
+      "details": {
+        "viewport": 1280,
+        "scroll": 1280
+      }
+    },
+    {
+      "name": "owner PC1280 statement no horizontal overflow",
+      "passed": true,
+      "details": {
+        "viewport": 1280,
+        "scroll": 1280
+      }
+    },
+    {
+      "name": "owner PC1280 archive no horizontal overflow",
+      "passed": true,
+      "details": {
+        "viewport": 1280,
+        "scroll": 1280
+      }
+    },
+    {
+      "name": "owner PC1280 line no horizontal overflow",
+      "passed": true,
+      "details": {
+        "viewport": 1280,
+        "scroll": 1280
+      }
+    },
+    {
+      "name": "owner PC1280 notifications no horizontal overflow",
+      "passed": true,
+      "details": {
+        "viewport": 1280,
+        "scroll": 1280
+      }
+    },
+    {
+      "name": "owner PC1280 audit no horizontal overflow",
+      "passed": true,
+      "details": {
+        "viewport": 1280,
+        "scroll": 1280
+      }
+    },
+    {
+      "name": "owner iPad1024 dashboard no horizontal overflow",
+      "passed": true,
+      "details": {
+        "viewport": 1024,
+        "scroll": 1024
+      }
+    },
+    {
+      "name": "UI-03 owner iPad1024 tap targets >=44px",
+      "passed": true,
+      "details": []
+    },
+    {
+      "name": "iPad1024 3 KPIs side by side",
+      "passed": true,
+      "details": [
+        147,
+        147,
+        147
+      ]
+    },
+    {
+      "name": "owner iPad1024 claims no horizontal overflow",
+      "passed": true,
+      "details": {
+        "viewport": 1024,
+        "scroll": 1024
+      }
+    },
+    {
+      "name": "owner iPad1024 statement no horizontal overflow",
+      "passed": true,
+      "details": {
+        "viewport": 1024,
+        "scroll": 1024
+      }
+    },
+    {
+      "name": "owner iPad1024 archive no horizontal overflow",
+      "passed": true,
+      "details": {
+        "viewport": 1024,
+        "scroll": 1024
+      }
+    },
+    {
+      "name": "owner iPad1024 line no horizontal overflow",
+      "passed": true,
+      "details": {
+        "viewport": 1024,
+        "scroll": 1024
+      }
+    },
+    {
+      "name": "owner iPad1024 notifications no horizontal overflow",
+      "passed": true,
+      "details": {
+        "viewport": 1024,
+        "scroll": 1024
+      }
+    },
+    {
+      "name": "owner iPad1024 audit no horizontal overflow",
+      "passed": true,
+      "details": {
+        "viewport": 1024,
+        "scroll": 1024
+      }
+    },
+    {
+      "name": "owner Tablet768 dashboard no horizontal overflow",
+      "passed": true,
+      "details": {
+        "viewport": 768,
+        "scroll": 768
+      }
+    },
+    {
+      "name": "UI-03 owner Tablet768 tap targets >=44px",
+      "passed": true,
+      "details": []
+    },
+    {
+      "name": "owner Tablet768 claims no horizontal overflow",
+      "passed": true,
+      "details": {
+        "viewport": 768,
+        "scroll": 768
+      }
+    },
+    {
+      "name": "owner Tablet768 statement no horizontal overflow",
+      "passed": true,
+      "details": {
+        "viewport": 768,
+        "scroll": 768
+      }
+    },
+    {
+      "name": "owner Tablet768 archive no horizontal overflow",
+      "passed": true,
+      "details": {
+        "viewport": 768,
+        "scroll": 768
+      }
+    },
+    {
+      "name": "owner Tablet768 line no horizontal overflow",
+      "passed": true,
+      "details": {
+        "viewport": 768,
+        "scroll": 768
+      }
+    },
+    {
+      "name": "owner Tablet768 notifications no horizontal overflow",
+      "passed": true,
+      "details": {
+        "viewport": 768,
+        "scroll": 768
+      }
+    },
+    {
+      "name": "owner Tablet768 audit no horizontal overflow",
+      "passed": true,
+      "details": {
+        "viewport": 768,
+        "scroll": 768
+      }
+    },
+    {
+      "name": "owner iPhone390 dashboard no horizontal overflow",
+      "passed": true,
+      "details": {
+        "viewport": 390,
+        "scroll": 390
+      }
+    },
+    {
+      "name": "UI-03 owner iPhone390 tap targets >=44px",
+      "passed": true,
+      "details": []
+    },
+    {
+      "name": "iPhone390 3 KPIs stacked vertically",
+      "passed": true,
+      "details": [
+        171,
+        287,
+        404
+      ]
+    },
+    {
+      "name": "iPhone390 bottom nav has 5 items",
+      "passed": true
+    },
+    {
+      "name": "iPhone390 sidebar hidden",
+      "passed": true
+    },
+    {
+      "name": "owner iPhone390 claims no horizontal overflow",
+      "passed": true,
+      "details": {
+        "viewport": 390,
+        "scroll": 390
+      }
+    },
+    {
+      "name": "owner iPhone390 statement no horizontal overflow",
+      "passed": true,
+      "details": {
+        "viewport": 390,
+        "scroll": 390
+      }
+    },
+    {
+      "name": "owner iPhone390 archive no horizontal overflow",
+      "passed": true,
+      "details": {
+        "viewport": 390,
+        "scroll": 390
+      }
+    },
+    {
+      "name": "owner iPhone390 line no horizontal overflow",
+      "passed": true,
+      "details": {
+        "viewport": 390,
+        "scroll": 390
+      }
+    },
+    {
+      "name": "owner iPhone390 notifications no horizontal overflow",
+      "passed": true,
+      "details": {
+        "viewport": 390,
+        "scroll": 390
+      }
+    },
+    {
+      "name": "owner iPhone390 audit no horizontal overflow",
+      "passed": true,
+      "details": {
+        "viewport": 390,
+        "scroll": 390
+      }
+    },
+    {
+      "name": "owner Android360 dashboard no horizontal overflow",
+      "passed": true,
+      "details": {
+        "viewport": 360,
+        "scroll": 360
+      }
+    },
+    {
+      "name": "UI-03 owner Android360 tap targets >=44px",
+      "passed": true,
+      "details": []
+    },
+    {
+      "name": "Android360 3 KPIs stacked vertically",
+      "passed": true,
+      "details": [
+        195,
+        307,
+        420
+      ]
+    },
+    {
+      "name": "Android360 bottom nav has 5 items",
+      "passed": true
+    },
+    {
+      "name": "Android360 sidebar hidden",
+      "passed": true
+    },
+    {
+      "name": "owner Android360 claims no horizontal overflow",
+      "passed": true,
+      "details": {
+        "viewport": 360,
+        "scroll": 360
+      }
+    },
+    {
+      "name": "owner Android360 statement no horizontal overflow",
+      "passed": true,
+      "details": {
+        "viewport": 360,
+        "scroll": 360
+      }
+    },
+    {
+      "name": "owner Android360 archive no horizontal overflow",
+      "passed": true,
+      "details": {
+        "viewport": 360,
+        "scroll": 360
+      }
+    },
+    {
+      "name": "owner Android360 line no horizontal overflow",
+      "passed": true,
+      "details": {
+        "viewport": 360,
+        "scroll": 360
+      }
+    },
+    {
+      "name": "owner Android360 notifications no horizontal overflow",
+      "passed": true,
+      "details": {
+        "viewport": 360,
+        "scroll": 360
+      }
+    },
+    {
+      "name": "owner Android360 audit no horizontal overflow",
+      "passed": true,
+      "details": {
+        "viewport": 360,
+        "scroll": 360
+      }
+    },
+    {
+      "name": "UI-15 error shows message + retry, no stale numbers",
+      "passed": true
+    },
+    {
+      "name": "UI-15 loading skeleton shows no dummy numbers",
+      "passed": true
+    },
+    {
+      "name": "UI-08 viewer DOM has no staff names",
+      "passed": true,
+      "details": 0
+    },
+    {
+      "name": "UI-08 viewer DOM has no case ids / amounts",
+      "passed": true
+    },
+    {
+      "name": "UI-08 viewer has no approval / CSV / case links",
+      "passed": true
+    },
+    {
+      "name": "UI-08 viewer sees same aggregate numbers",
+      "passed": true
+    },
+    {
+      "name": "UI-08 viewer scope filter is fixed",
+      "passed": true
+    },
+    {
+      "name": "UI-08 viewer did not call personal APIs",
+      "passed": true,
+      "details": [
+        "/",
+        "/api/login",
+        "/api/management/line/status",
+        "/api/management/summary",
+        "/api/session",
+        "/assets/icon.svg",
+        "/assets/main.js",
+        "/assets/styles.css"
+      ]
+    },
+    {
+      "name": "UI-08 viewer API /api/cases rejected",
+      "passed": true
+    },
+    {
+      "name": "UI-08 viewer API /api/archive?year=2026&format=csv rejected",
+      "passed": true
+    },
+    {
+      "name": "UI-08 viewer API /api/owner/line/recipients rejected",
+      "passed": true
+    },
+    {
+      "name": "UI-08 viewer cannot widen business scope",
+      "passed": true
+    },
+    {
+      "name": "viewer nav only dashboard + LINE",
+      "passed": true
+    },
+    {
+      "name": "viewer 1440 dashboard no horizontal overflow",
+      "passed": true,
+      "details": {
+        "viewport": 1440,
+        "scroll": 1440
+      }
+    },
+    {
+      "name": "viewer 390 dashboard no horizontal overflow",
+      "passed": true,
+      "details": {
+        "viewport": 390,
+        "scroll": 390
+      }
+    },
+    {
+      "name": "UI-12 viewer LINE page has no owner configuration",
+      "passed": true
+    },
+    {
+      "name": "viewer 390 LINE no horizontal overflow",
+      "passed": true,
+      "details": {
+        "viewport": 390,
+        "scroll": 390
+      }
+    },
+    {
+      "name": "staff home has 3 tasks and no management KPIs",
+      "passed": true
+    },
+    {
+      "name": "staff has no LINE / settings nav",
+      "passed": true
+    },
+    {
+      "name": "staff API rejects management summary",
+      "passed": true
+    },
+    {
+      "name": "staff bottom nav 5 items",
+      "passed": true
+    },
+    {
+      "name": "UI-03 staff tap targets >=44px",
+      "passed": true,
+      "details": []
+    },
+    {
+      "name": "staff 390 home no horizontal overflow",
+      "passed": true,
+      "details": {
+        "viewport": 390,
+        "scroll": 390
+      }
+    },
+    {
+      "name": "staff 390 claims no horizontal overflow",
+      "passed": true,
+      "details": {
+        "viewport": 390,
+        "scroll": 390
+      }
+    },
+    {
+      "name": "staff 390 statement no horizontal overflow",
+      "passed": true,
+      "details": {
+        "viewport": 390,
+        "scroll": 390
+      }
+    },
+    {
+      "name": "staff 390 archive no horizontal overflow",
+      "passed": true,
+      "details": {
+        "viewport": 390,
+        "scroll": 390
+      }
+    },
+    {
+      "name": "staff 390 notifications no horizontal overflow",
+      "passed": true,
+      "details": {
+        "viewport": 390,
+        "scroll": 390
+      }
+    },
+    {
+      "name": "staff 360 home no horizontal overflow",
+      "passed": true,
+      "details": {
+        "viewport": 360,
+        "scroll": 360
+      }
+    },
+    {
+      "name": "staff 360 claims no horizontal overflow",
+      "passed": true,
+      "details": {
+        "viewport": 360,
+        "scroll": 360
+      }
+    },
+    {
+      "name": "staff 360 statement no horizontal overflow",
+      "passed": true,
+      "details": {
+        "viewport": 360,
+        "scroll": 360
+      }
+    },
+    {
+      "name": "login 390 no horizontal overflow",
+      "passed": true,
+      "details": {
+        "viewport": 390,
+        "scroll": 390
+      }
+    },
+    {
+      "name": "no unexpected HTTP errors",
+      "passed": true,
+      "details": []
+    },
+    {
+      "name": "no JavaScript exceptions",
+      "passed": true,
+      "details": []
+    },
+    {
+      "name": "no unexpected console errors",
+      "passed": true,
+      "details": []
+    }
+  ],
+  "page_errors": [],
+  "console_errors": [],
+  "http_failures": [],
+  "screenshots": [
+    "V35_Dashboard_PC1440.png",
+    "V35_Dashboard_PC1672_compare.png",
+    "V35_Dashboard_Drill_Mismatch_PC1440.png",
+    "V35_Dashboard_ZeroState_PC1440.png",
+    "V35_Dashboard_ReducedTransparency_PC1440.png",
+    "V35_Dashboard_HighContrast_PC1440.png",
+    "V35_Dashboard_PC1440.png",
+    "V35_Statement_PC1440.png",
+    "V35_Line_PC1440.png",
+    "V35_Dashboard_PC1280.png",
+    "V35_Dashboard_iPad1024.png",
+    "V35_Dashboard_Tablet768.png",
+    "V35_Dashboard_iPhone390.png",
+    "V35_Dashboard_iPhone390_viewport.png",
+    "V35_Statement_iPhone390.png",
+    "V35_Line_iPhone390.png",
+    "V35_Dashboard_Android360.png",
+    "V35_Dashboard_Android360_viewport.png",
+    "V35_Dashboard_Error_PC1440.png",
+    "V35_Dashboard_Viewer_PC1440.png",
+    "V35_Dashboard_Viewer_iPhone390.png",
+    "V35_StaffHome_iPhone390.png",
+    "V35_StaffClaims_iPhone390.png",
+    "V35_StaffHome_PC1440.png",
+    "V35_Login_iPhone390.png"
+  ],
+  "passed": true,
+  "finished_at": "2026-12-11T12:56:00.066154+00:00"
+}

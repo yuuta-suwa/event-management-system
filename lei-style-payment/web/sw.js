@@ -1,5 +1,5 @@
-// Ver.3.4 demo: caches only public static assets. API, records and documents are never cached.
-const STATIC_CACHE='lei-payment-demo-v3-4';
+// Ver.3.5 UI demo: caches only public static assets. API, records and documents are never cached.
+const STATIC_CACHE='lei-payment-demo-v3-5-0';
 const STATIC_ASSETS=['/assets/styles.css','/assets/main.js','/assets/icon.svg'];
 self.addEventListener('install',event=>{
  event.waitUntil(caches.open(STATIC_CACHE).then(cache=>cache.addAll(STATIC_ASSETS)));

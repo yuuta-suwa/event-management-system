@@ -32,6 +32,14 @@ def summary_for_line(db, period, scope_type, scope_business):
     return get_summary(db, period, {'scope_type': scope_type, 'business': scope_business}, include_actions=False)
 
 
+def business_options(db, access):
+    """Business names selectable in the dashboard scope filter (names only, no counts)."""
+    if access['scope_type'] == 'business':
+        return [access['business']]
+    rows = db.execute('SELECT business FROM rate_rules UNION SELECT business FROM cases ORDER BY 1').fetchall()
+    return [r[0] for r in rows if r[0]]
+
+
 def _line_call(fn, *args, **kwargs):
     try:
         return fn(*args, **kwargs)
@@ -43,11 +51,26 @@ def register_management_routes(app):
     from . import main as m
 
     @app.get('/api/management/summary')
-    def management_summary(period: str | None = None, u=Depends(m.auth)):
+    def management_summary(period: str | None = None, business: str | None = None, u=Depends(m.auth)):
         period = period or datetime.now(ZoneInfo('Asia/Tokyo')).strftime('%Y-%m')
         with store.connect() as db:
             access = get_access(db, u)
-            return get_summary(db, period, access, include_actions=not access['read_only'])
+            options = business_options(db, access)
+            # Ver3.5 scope filter: may only NARROW the DB-derived scope, never widen it.
+            scope = access
+            requested = business.strip() if isinstance(business, str) else ''
+            if requested:
+                if access['scope_type'] == 'business':
+                    if requested != access['business']:
+                        raise HTTPException(403, '閲覧範囲外の事業です')
+                elif requested not in options:
+                    raise HTTPException(422, '事業が不正です')
+                else:
+                    scope = {**access, 'scope_type': 'business', 'business': requested}
+            result = get_summary(db, period, scope, include_actions=not access['read_only'])
+            result['business_options'] = options
+            result['scope_filterable'] = access['scope_type'] == 'all'
+            return result
 
     @app.get('/api/management/line/status')
     def own_line_status(u=Depends(m.auth)):

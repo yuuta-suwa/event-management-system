@@ -195,6 +195,9 @@ def _get_summary(db, period, scope=None, include_actions=False, on=None):
         reasons = set()
         complete = False
         overdue = False
+        # Display-only classification for full administrators' drill-down lists.
+        # Mirrors the mutually exclusive matched/mismatched/unreconciled counts.
+        reconciliation = 'unreconciled'
         if c is None:
             stage = 'not_started'
             count['not_started'] += 1
@@ -226,8 +229,10 @@ def _get_summary(db, period, scope=None, include_actions=False, on=None):
             if mismatch:
                 count['mismatched'] += 1
                 reasons.add('reconciliation_mismatch')
+                reconciliation = 'mismatch'
             elif matched:
                 count['matched'] += 1
+                reconciliation = 'matched'
             else:
                 count['unreconciled'] += 1
             accepted_source = next((x for x in checks if x['source_id'] == c['reconciliation_source'] and x['matches']), None)
@@ -307,6 +312,7 @@ def _get_summary(db, period, scope=None, include_actions=False, on=None):
                 'href': '/?case=' + quote(c['id'], safe='') + '&view=statement' if c else '/?view=claims',
                 'severity': 'danger' if reasons else 'warning' if stage == 'returned' else 'info',
                 'issue_keys': sorted(reasons),
+                'reconciliation': reconciliation,
             })
     actions.sort(key=lambda a: ({'danger': 0, 'warning': 1, 'info': 2}[a['severity']], a['person_name'], a['business']))
     cards = [
