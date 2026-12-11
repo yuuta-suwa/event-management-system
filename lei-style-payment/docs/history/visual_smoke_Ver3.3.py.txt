@@ -1,0 +1,38 @@
+"""Browser render-only QA with mocked API, because container Chromium blocks network navigation."""
+from playwright.sync_api import sync_playwright
+from pathlib import Path
+import json
+root=Path(__file__).resolve().parent.parent
+css=(root/'web/styles.css').read_text()
+js=(root/'web/main.js').read_text()
+html='<!doctype html><html><head><meta charset="utf-8"></head><body><div id="app"></div><div id="toast"></div></body></html>'
+case={"id":"case_a","period":"2026-12","business":"通信事業","status":"staff_pending","revision":5,"planned_net_yen":62930,"calc_hash":"f"*64,"user_id":"u_staff_a","reconciliation_status":"matched","staff_approved_revision":None,"owner_approved_revision":None,"scheduled_date":None,"statement_json":"{}","full_name":"サンプルスタッフA"}
+case_admin={**case,"status":"owner_pending","staff_approved_revision":5}
+detail={"case":case,"workdays":[{"work_date":"2026-12-03","source":"manual"},{"work_date":"2026-12-05","source":"growthup_fixture"},{"work_date":"2026-12-07","source":"manual"}],"performances":[{"id":"p1","count":3,"verified":1,"result_ref":"SALE-001"}],"expenses":[{"id":"e1","travel_date":"2026-12-05","origin":"名駅","destination":"訪問先A","kind":"car","calculated_yen":1430,"approved":1,"evidence_id":"fake"}],"payments":[],"payment_total_yen":0,"receipts":[],"disputes":[],"statement":{"workdays":3,"verified_results":3,"rate_yen":17000,"base_yen":51000,"performance_yen":10500,"approved_expenses_yen":1430,"planned_net_yen":62930,"rate_version":1,"calc_hash":"f"*64}}
+for person in ['staff','admin','owner']:
+ ctx={'user': {'id':'u_staff_a' if person=='staff' else ('u_admin' if person=='admin' else 'u_owner'), 'name':{'staff':'サンプルスタッフA','admin':'サンプル管理者','owner':'サンプル社長'}[person], 'role':'staff' if person=='staff' else 'admin','owner':person=='owner'}, 'case':case if person=='staff' else case_admin, 'details':detail}
+ ctx['details']={**detail,'case':ctx['case']}
+ with sync_playwright() as p:
+  b=p.chromium.launch(headless=True,executable_path='/usr/bin/chromium',args=['--no-sandbox','--disable-dev-shm-usage'])
+  page=b.new_page(viewport={'width':1440 if person!='staff' else 390,'height':900 if person!='staff' else 844},device_scale_factor=1)
+  errors=[];page.on('pageerror',lambda e: errors.append(str(e)))
+  page.set_content(html);page.add_style_tag(content=css)
+  mock=f'''window.fetch=async (path) => {{const p=String(path);let data={{}};
+if(p.includes('/api/session'))data={{user:{json.dumps(ctx['user'],ensure_ascii=False)},csrf:'csrf'}};
+else if(p.includes('/api/cases/case_a'))data={json.dumps(ctx['details'],ensure_ascii=False)};
+else if(p.startsWith('/api/cases'))data={{cases:[{json.dumps(ctx['case'],ensure_ascii=False)}]}};
+else if(p.startsWith('/api/meta'))data={{rates:[{{business:'通信事業'}}],users:[{{id:'u_staff_a',full_name:'サンプルスタッフA',role:'staff'}}]}};
+else if(p.startsWith('/api/notifications'))data={{notifications:[]}};
+else if(p.startsWith('/api/admin/audit'))data={{audits:[]}};
+else if(p.startsWith('/api/admin/outbox'))data={{outbox:[]}};
+else if(p.startsWith('/api/admin/rates'))data={{rules:[]}};
+else if(p.startsWith('/api/archive'))data={{cases:[]}};
+return new Response(JSON.stringify(data),{{status:200,headers:{{'Content-Type':'application/json'}}}});}}'''
+  page.evaluate(mock)
+  page.add_script_tag(content=js);page.wait_for_timeout(200)
+  print(person,'initial',page.locator('h1').count(),'errors',errors)
+  page.screenshot(path=str(root/f'docs/{person}_demo.png'),full_page=True)
+  page.locator('[data-tab="claims"]').first.click();page.wait_for_timeout(200)
+  page.screenshot(path=str(root/f'docs/{person}_claims.png'),full_page=True)
+  print(person,'claims',page.locator('h1').first.inner_text(),'errors',errors)
+  b.close()

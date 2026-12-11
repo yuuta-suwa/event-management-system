@@ -1,0 +1,73 @@
+# LEI STYLE 報酬申請＆管理システム Ver.3.4
+
+**管理側LINE通知・管理ダッシュボード・UI刷新版／2026-12-09**
+
+Ver.3.3を継承した架空データ用のローカル検証版です。今回のLINE通知は管理者・岡田メンター・指定マネジャー等の少人数向け。通知の受信だけで承認・金額変更の権限を付けません。
+
+## 提出資料
+
+- `docs/DEVELOPMENT_INSTRUCTIONS_Ver3.4.md`：開発指示・構造・業務・権限・残課題。
+- `docs/UI_DESIGN_GUIDE_Ver3.4.md`：色、余白、画面、スマホ、操作の設計基準。
+- `docs/LINE_SETUP.md`：本人連携、設定、配信・失敗・費用の手順。
+- `docs/TEST_REPORT_Ver3.4.md`：実行した試験と未実施の範囲。
+- `docs/API_ENDPOINTS_Ver3.4.md` と `docs/openapi_Ver3.4.json`：API一覧・入出力。
+- `CLAUDE.md`：開発継続時の不変条件。
+
+## 起動とテスト
+
+Python 3.11以上を想定、検証環境は3.12。依存関係取得にはネットワークが必要です。
+
+```bash
+bash scripts/run_demo.sh
+bash scripts/run_tests.sh
+```
+
+ブラウザは `http://127.0.0.1:8765` 。ループバック専用です。既存venvで依存関係を合わせる場合：
+
+```bash
+.venv/bin/python -m pip install -r requirements.txt -c constraints-tested.txt
+```
+
+constraintsは検証時のバージョン記録です。ハッシュ固定ロックや脆弱性診断ではありません。
+
+## デモアカウント
+
+| ID | 用途 |
+|---|---|
+| staff01 / staff02 | 申請者。自分の案件のみ |
+| admin01 | 操作管理者 |
+| owner01 | 社長・最終承認・LINE宛先管理 |
+| viewer01 | 通信事業の集計閲覧専用。金融API・個別帳票は不可 |
+
+共通パスワードは `Demo-Only!2026` 。架空アカウントです。実在するメンター等のアカウントを作成したものではありません。
+
+画面に複数工程を表示する場合は、新しい検証DBへシナリオを作成します。既存案件があれば上書きせず停止します。
+
+```bash
+DEMO_MODE=1 LINE_MODE=dry_run PAYMENT_DB_PATH=/tmp/lei-ui-demo.sqlite3 PYTHONPATH=. python3 scripts/seed_ui_demo.py
+PAYMENT_DB_PATH=/tmp/lei-ui-demo.sqlite3 bash scripts/run_demo.sh
+```
+
+## 今回の実装
+
+未作成申請を含む母数、6つの管理指標、閲覧専用者の範囲制限、LINEのFlex要約・署名Webhook・本人連携・社長有効化、固定Retry Key・予算・失効・再試行、日次／例外／全件完了ワーカー、PC／スマホのUIを追加しました。
+
+## 実接続の状態
+
+| 対象 | 現状 |
+|---|---|
+| LINE | 接続コード・オフライン試験あり。実アカウント・実送信・実機試験なし |
+| Eメール／Web Push | 既存キュー／構成のみ。実配信なし |
+| Growth UP | 架空日報取込のみ |
+| 経理 | CSV内訳照合。原本出所の真正性は別途必要 |
+| Google Sheets | 4種類CSV。自動同期なし |
+| 銀行 | 接続なし。経理が外部実行、管理者が記録 |
+| 本番基盤 | 未移行。SQLite・デモ認証 |
+
+`.env.example`は設定名の資料で、自動読込しません。秘密情報はプロセスマネジャー等から注入してください。DEMO_MODEを変更して公開する方法は本番移行ではありません。現在のWebアプリはデモ以外の起動を拒否します。
+
+## 残課題
+
+本番認証・MFA、正式な税務／報酬ルール、DB移行・データ分離、証憑原本・長期保存・復元、実機通知、負荷検証、正式な差異解消・訂正工程が必要です。完了通知の失敗・取消後の手動再発行UI、LINE失敗時のメール代替も未実装です。
+
+デモDB、アップロード証憑、実秘密情報、依存ライブラリ本体はZIPへ含めません。旧README／CLAUDEは `docs/*_Ver3.3_history.md` に保存しています。旧資料は当時の履歴として扱い、最新版の実装状態はVer.3.4資料を参照してください。

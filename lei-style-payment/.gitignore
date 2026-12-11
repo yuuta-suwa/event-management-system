@@ -1,0 +1,14 @@
+.venv/
+.env
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+storage/evidences/*
+!storage/evidences/.gitkeep
+
+tmp/
+.env.*
+!.env.example

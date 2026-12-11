@@ -1,0 +1,51 @@
+# Prototype test report Ver3.3
+
+- Source: uploaded AIBL response workbook and updated synthetic demo code.
+- Date: 2026-12-08.
+- Automated tests: **40/40 passing** (`DEMO_MODE=1 PYTHONPATH=. python -m pytest -q`).
+- Browser smoke: staff/admin/owner mocked UI rendering, no JavaScript `pageerror` on the scripted screens; mobile width 390, PC width 1440. This is not a full user interaction flow.
+- JavaScript syntax: passed `node --check web/main.js`.
+- No end-to-end integration: Google Sheets, Growth UP, email, push, production Postgres, real Numbers, tax and bank not tested.
+- Never interpret these tests as proof of real payout correctness or legal compliance.
+
+## Exact unit/API test names
+- `test_domain_calculation_and_rounding`
+- `test_reminder_calendar`
+- `test_login_rejected`
+- `test_csrf_protected`
+- `test_claim_duplicate_and_workday_dedup`
+- `test_growthup_fixture_only`
+- `test_staff_cannot_see_other_staff`
+- `test_evidence_private_and_invalid`
+- `test_transport_car_and_public_pass`
+- `test_end_to_end_amount_and_two_approvals`
+- `test_accounting_mismatch`
+- `test_old_revision_approval_rejected`
+- `test_owner_approval_requires_staff`
+- `test_return_invalidate_and_reapproval`
+- `test_bank_payment_and_confirmed_receipt`
+- `test_receipt_dispute_and_payout_immutable`
+- `test_pdf_and_year_exports`
+- `test_reminder_7_days_dedupe_and_no_early_receipt`
+- `test_health_discloses_unconnected_integrations`
+- `test_100_user_stress_domain_and_rate_count`
+- `test_midmonth_rate_changes_apply_on_each_day`
+- `test_prototype_cannot_run_without_demo_flag`
+- `test_manual_amount_alone_is_not_independent_reconciliation`
+- `test_csv_one_yen_mismatch_and_repair`
+- `test_csv_wrong_header_rejected`
+- `test_csv_wrong_staff_and_atomic_import`
+- `test_csv_exact_import_is_idempotent`
+- `test_rate_change_requires_separate_approval`
+- `test_rate_change_self_approval_disallowed`
+- `test_due_date_does_not_shift_on_return`
+- `test_undecided_tax_rule_blocks_owner_even_in_demo`
+- `test_old_statement_snapshots_stay_after_return`
+- `test_four_sheets_views_and_audit`
+- `test_external_check_is_revision_bound`
+- `test_admin_review_reminder_goes_to_admin_digest`
+- `test_due_alerts_independent_from_approval_and_deduplicated`
+- `test_source_csv_cannot_fake_independent_fields_just_total`
+- `test_rate_proposal_retroactive_after_confirmed_rejected`
+- `test_rate_change_invalidates_open_calculation_and_forces_new_csv`
+- `test_midmonth_performance_unit_change_fails_closed`

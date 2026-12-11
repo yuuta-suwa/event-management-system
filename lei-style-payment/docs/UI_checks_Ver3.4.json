@@ -1,0 +1,344 @@
+{
+  "started_at": "2026-12-09T03:29:44.319841+00:00",
+  "real_http": true,
+  "external_line_delivery": false,
+  "checks": [
+    {
+      "name": "owner six summary cards",
+      "passed": true
+    },
+    {
+      "name": "owner six milestones",
+      "passed": true
+    },
+    {
+      "name": "owner summary population matches API",
+      "passed": true
+    },
+    {
+      "name": "owner can see next actions",
+      "passed": true
+    },
+    {
+      "name": "LINE preview identifies snapshot",
+      "passed": true
+    },
+    {
+      "name": "owner 1440 dashboard no horizontal overflow",
+      "passed": true,
+      "details": {
+        "viewport": 1440,
+        "scroll": 1440
+      }
+    },
+    {
+      "name": "period selector updates URL",
+      "passed": true
+    },
+    {
+      "name": "period selector updates summary",
+      "passed": true
+    },
+    {
+      "name": "dashboard action opens statement",
+      "passed": true
+    },
+    {
+      "name": "owner 1440 claims no horizontal overflow",
+      "passed": true,
+      "details": {
+        "viewport": 1440,
+        "scroll": 1440
+      }
+    },
+    {
+      "name": "owner 1440 statement no horizontal overflow",
+      "passed": true,
+      "details": {
+        "viewport": 1440,
+        "scroll": 1440
+      }
+    },
+    {
+      "name": "owner 1440 archive no horizontal overflow",
+      "passed": true,
+      "details": {
+        "viewport": 1440,
+        "scroll": 1440
+      }
+    },
+    {
+      "name": "owner 1440 audit no horizontal overflow",
+      "passed": true,
+      "details": {
+        "viewport": 1440,
+        "scroll": 1440
+      }
+    },
+    {
+      "name": "owner 1440 notifications no horizontal overflow",
+      "passed": true,
+      "details": {
+        "viewport": 1440,
+        "scroll": 1440
+      }
+    },
+    {
+      "name": "owner recipient configuration exists",
+      "passed": true
+    },
+    {
+      "name": "viewer recipient is scoped",
+      "passed": true
+    },
+    {
+      "name": "viewer cannot select all businesses",
+      "passed": true
+    },
+    {
+      "name": "unlinked recipient activation disabled",
+      "passed": true
+    },
+    {
+      "name": "link code issued in authenticated UI",
+      "passed": true
+    },
+    {
+      "name": "link code absent in delivered screenshot",
+      "passed": true
+    },
+    {
+      "name": "owner 1440 LINE settings no horizontal overflow",
+      "passed": true,
+      "details": {
+        "viewport": 1440,
+        "scroll": 1440
+      }
+    },
+    {
+      "name": "mobile bottom navigation visible",
+      "passed": true
+    },
+    {
+      "name": "owner 390 dashboard no horizontal overflow",
+      "passed": true,
+      "details": {
+        "viewport": 390,
+        "scroll": 390
+      }
+    },
+    {
+      "name": "owner 390 line no horizontal overflow",
+      "passed": true,
+      "details": {
+        "viewport": 390,
+        "scroll": 390
+      }
+    },
+    {
+      "name": "owner 390 claims no horizontal overflow",
+      "passed": true,
+      "details": {
+        "viewport": 390,
+        "scroll": 390
+      }
+    },
+    {
+      "name": "owner 390 statement no horizontal overflow",
+      "passed": true,
+      "details": {
+        "viewport": 390,
+        "scroll": 390
+      }
+    },
+    {
+      "name": "owner 390 archive no horizontal overflow",
+      "passed": true,
+      "details": {
+        "viewport": 390,
+        "scroll": 390
+      }
+    },
+    {
+      "name": "owner 390 audit no horizontal overflow",
+      "passed": true,
+      "details": {
+        "viewport": 390,
+        "scroll": 390
+      }
+    },
+    {
+      "name": "owner 320 dashboard no horizontal overflow",
+      "passed": true,
+      "details": {
+        "viewport": 320,
+        "scroll": 320
+      }
+    },
+    {
+      "name": "owner 320 LINE settings no horizontal overflow",
+      "passed": true,
+      "details": {
+        "viewport": 320,
+        "scroll": 320
+      }
+    },
+    {
+      "name": "mobile form inputs use at least 16px",
+      "passed": true,
+      "details": {
+        "font_size": 16
+      }
+    },
+    {
+      "name": "viewer only has dashboard and LINE navigation",
+      "passed": true
+    },
+    {
+      "name": "viewer does not request personal API",
+      "passed": true,
+      "details": [
+        "/",
+        "/assets/styles.css",
+        "/assets/main.js",
+        "/api/session",
+        "/api/login",
+        "/api/management/summary",
+        "/api/management/line/status",
+        "/api/management/summary",
+        "/api/management/line/status"
+      ]
+    },
+    {
+      "name": "viewer no personal action rows",
+      "passed": true
+    },
+    {
+      "name": "viewer server rejects cases",
+      "passed": true
+    },
+    {
+      "name": "viewer server rejects recipient admin",
+      "passed": true
+    },
+    {
+      "name": "viewer 390 dashboard no horizontal overflow",
+      "passed": true,
+      "details": {
+        "viewport": 390,
+        "scroll": 390
+      }
+    },
+    {
+      "name": "viewer no owner configuration",
+      "passed": true
+    },
+    {
+      "name": "viewer can link own LINE",
+      "passed": true
+    },
+    {
+      "name": "viewer 390 LINE no horizontal overflow",
+      "passed": true,
+      "details": {
+        "viewport": 390,
+        "scroll": 390
+      }
+    },
+    {
+      "name": "viewer 320 LINE no horizontal overflow",
+      "passed": true,
+      "details": {
+        "viewport": 320,
+        "scroll": 320
+      }
+    },
+    {
+      "name": "staff no management LINE navigation",
+      "passed": true
+    },
+    {
+      "name": "staff no aggregate management cards",
+      "passed": true
+    },
+    {
+      "name": "staff 390 home no horizontal overflow",
+      "passed": true,
+      "details": {
+        "viewport": 390,
+        "scroll": 390
+      }
+    },
+    {
+      "name": "staff 390 claims no horizontal overflow",
+      "passed": true,
+      "details": {
+        "viewport": 390,
+        "scroll": 390
+      }
+    },
+    {
+      "name": "staff 390 statement no horizontal overflow",
+      "passed": true,
+      "details": {
+        "viewport": 390,
+        "scroll": 390
+      }
+    },
+    {
+      "name": "staff 390 archive no horizontal overflow",
+      "passed": true,
+      "details": {
+        "viewport": 390,
+        "scroll": 390
+      }
+    },
+    {
+      "name": "staff 390 notifications no horizontal overflow",
+      "passed": true,
+      "details": {
+        "viewport": 390,
+        "scroll": 390
+      }
+    },
+    {
+      "name": "confirmed case form locked",
+      "passed": true
+    },
+    {
+      "name": "staff 320 claims no horizontal overflow",
+      "passed": true,
+      "details": {
+        "viewport": 320,
+        "scroll": 320
+      }
+    },
+    {
+      "name": "no unexpected HTTP errors",
+      "passed": true,
+      "details": []
+    },
+    {
+      "name": "no JavaScript exceptions",
+      "passed": true,
+      "details": []
+    },
+    {
+      "name": "no unexpected browser console errors",
+      "passed": true,
+      "details": []
+    }
+  ],
+  "page_errors": [],
+  "console_errors": [],
+  "http_failures": [],
+  "screenshots": [
+    "UI_Dashboard_PC_Ver3_4.png",
+    "PC_Preview_16x9.png",
+    "UI_LINE_Settings_Ver3_4.png",
+    "UI_Dashboard_Mobile_Full_Ver3_4.png",
+    "UI_Dashboard_Mobile_Ver3_4.png"
+  ],
+  "passed": true,
+  "finished_at": "2026-12-09T03:29:56.283848+00:00"
+}
