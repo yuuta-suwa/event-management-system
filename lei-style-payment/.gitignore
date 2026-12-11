@@ -21,3 +21,7 @@ tmp/
 *.db
 test-results/
 playwright-report/
+
+# Vercel demo build output
+build_seed/
+.vercel/

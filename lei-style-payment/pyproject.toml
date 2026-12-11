@@ -1,0 +1,20 @@
+# Used only by the Vercel demo deployment (vercel_app.py). Local development and tests
+# keep using requirements.txt + constraints-tested.txt.
+[project]
+name = "lei-style-payment-demo"
+version = "3.5.0"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "fastapi==0.141.1",
+    "starlette==1.6.0",
+    "pydantic==2.13.4",
+    "python-multipart==0.0.32",
+    "reportlab==4.4.9",
+    "httpx==0.28.1",
+]
+
+[tool.vercel]
+entrypoint = "vercel_app:app"
+
+[tool.vercel.scripts]
+build = "python scripts/vercel_build_seed.py"

@@ -1,0 +1,6 @@
+.venv
+docs
+tests
+specs
+storage/*.sqlite3*
+**/__pycache__
