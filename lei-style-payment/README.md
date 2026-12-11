@@ -28,6 +28,14 @@ PAYMENT_DB_PATH=/tmp/lei-design.sqlite3 bash scripts/run_demo.sh   # http://127.
 DEMO_MODE=1 PAYMENT_DB_PATH=/tmp/lei-design.sqlite3 PYTHONPATH=. .venv/bin/python tests/browser_smoke_v35.py --period 2026-11
 ```
 
+### 動作確認用デモ（Vercel・オーナー指示により2026-12-12追加）
+
+- Vercelプロジェクト `lei-style-payment-demo`（既存の event-management-system とは別アプリ）。`https://lei-style-payment-demo.vercel.app`
+- Vercel Authentication有効（チームメンバーのみ閲覧可）。架空データ専用。実在の個人情報・報酬データは入力しない。
+- `vercel_app.py` が `DEMO_MODE=1`・`LINE_MODE=dry_run` を強制し、LINEトークン類を環境から除去。銀行・LINE・Push・Supabaseへは接続しない。`server/` は無変更。
+- DBと証憑は `/tmp`（インスタンスごと）。新しいインスタンスが起動するたびに承認画像と同じ架空シナリオ（当月）へ戻る。複数インスタンス間でデータ・ログイン状態は共有されない（デモ用途限定の既知制約）。
+- ビルド時に `scripts/vercel_build_seed.py` が架空シナリオDBを作成。依存は `pyproject.toml`（実行時のみ）。正式本番化は別工程（認証・DB・データ保護）。
+
 ## 起動とテスト
 
 Python 3.11以上を想定、検証環境は3.12。依存関係取得にはネットワークが必要です。
