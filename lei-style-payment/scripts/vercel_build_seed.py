@@ -23,4 +23,8 @@ import sqlite3  # noqa: E402
 with sqlite3.connect(out) as db:
     db.execute('PRAGMA wal_checkpoint(TRUNCATE)')
     db.execute('PRAGMA journal_mode=DELETE')
-print(f'seeded {out}')
+import secrets  # noqa: E402
+key = out.parent / 'session_key'
+key.write_text(secrets.token_hex(32))
+key.chmod(0o644)  # function runtime may run as another user; not web-served
+print(f'seeded {out}; session signing key generated for this build')
