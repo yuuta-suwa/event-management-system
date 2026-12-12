@@ -31,10 +31,10 @@ DEMO_MODE=1 PAYMENT_DB_PATH=/tmp/lei-design.sqlite3 PYTHONPATH=. .venv/bin/pytho
 ### 動作確認用デモ（Vercel・オーナー指示により2026-12-12追加）
 
 - Vercelプロジェクト `lei-style-payment-demo`（既存の event-management-system とは別アプリ）。`https://lei-style-payment-demo.vercel.app`
-- Vercel Authentication有効（チームメンバーのみ閲覧可）。架空データ専用。実在の個人情報・報酬データは入力しない。
-- `vercel_app.py` が `DEMO_MODE=1`・`LINE_MODE=dry_run` を強制し、LINEトークン類を環境から除去。銀行・LINE・Push・Supabaseへは接続しない。`server/` は無変更。
-- DBと証憑は `/tmp`（インスタンスごと）。新しいインスタンスが起動するたびに承認画像と同じ架空シナリオ（当月）へ戻る。複数インスタンス間でデータ・ログイン状態は共有されない（デモ用途限定の既知制約）。
-- ビルド時に `scripts/vercel_build_seed.py` が架空シナリオDBを作成。依存は `pyproject.toml`（実行時のみ）。正式本番化は別工程（認証・DB・データ保護）。
+- Vercel Authentication を全URL（`all`）で有効化。チームメンバーと、期限付きで共有された人だけが閲覧できる（共有手順：`docs/ver35/MENTOR_ACCESS_Ver3.5.md`）。架空データ専用。実在の個人情報・報酬データは入力しない。
+- `vercel_app.py` が `DEMO_MODE=1`・`LINE_MODE=dry_run` を強制し、LINEトークン類を環境から除去する。銀行・LINE・Push・Supabaseへは接続しない。`server/` は無変更。
+- DBと証憑は `/tmp`（インスタンスごと）。ログイン状態は署名付きCookieで全インスタンスに引き継ぐ（D-01の暫定修正）。書込みはインスタンス間で共有されず、起動・再デプロイで架空シナリオに戻る（D-02、共有DB化で解消予定）。
+- 本番URL検証の結果：`docs/ver35/TEST_REPORT_Ver3.5_Remote_20261212.md`。本番化設計：`docs/ver35/PRODUCTION_DESIGN_Ver3.5.md`。
 
 ## 起動とテスト
 

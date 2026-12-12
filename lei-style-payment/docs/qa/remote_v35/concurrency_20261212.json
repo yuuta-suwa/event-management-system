@@ -1,0 +1,7 @@
+{
+  "target": "https://lei-style-payment-demo.vercel.app (hnd1)",
+  "D-01_session_burst_before_fix": {"deployment": "dpl_4nK19/dpl_Ej68 (no portable session)", "burst_10": {"200": 5, "401": 5}, "burst_25": {"200": 4, "401": 21}, "burst_50": {"200": 6, "401": 44}},
+  "D-01_session_burst_fluid_only": {"deployment": "dpl_FpjhCp7 (fluid: true)", "burst_10": {"200": 4, "401": 6}, "burst_25": {"200": 10, "401": 15}, "burst_50": {"200": 7, "401": 43}},
+  "D-01_session_burst_after_fix": {"deployment": "dpl_FgX2GGib (portable signed session)", "runs": 2, "burst_10": {"200": 10}, "burst_25": {"200": 25}, "burst_50": {"200": 50}},
+  "D-02_write_visibility_after_fix": {"action": "staff02 creates case 2026-09, then 30 parallel GET /api/cases", "visible": 10, "not_visible": 20}
+}

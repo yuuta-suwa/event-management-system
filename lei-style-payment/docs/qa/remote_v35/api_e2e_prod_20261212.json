@@ -1,0 +1,408 @@
+{
+  "base": "https://lei-style-payment-demo.vercel.app",
+  "period": "2026-10",
+  "passed": 82,
+  "failed": 0,
+  "seconds": 34.9,
+  "results": [
+    {
+      "check": "anonymous request blocked by Vercel Authentication",
+      "ok": true,
+      "status": 302
+    },
+    {
+      "check": "login:owner01",
+      "ok": true,
+      "status": 200
+    },
+    {
+      "check": "owner01 session",
+      "ok": true,
+      "status": 200
+    },
+    {
+      "check": "owner01 role=admin owner=True observer=False",
+      "ok": true
+    },
+    {
+      "check": "login:admin01",
+      "ok": true,
+      "status": 200
+    },
+    {
+      "check": "admin01 session",
+      "ok": true,
+      "status": 200
+    },
+    {
+      "check": "admin01 role=admin owner=False observer=False",
+      "ok": true
+    },
+    {
+      "check": "login:viewer01",
+      "ok": true,
+      "status": 200
+    },
+    {
+      "check": "viewer01 session",
+      "ok": true,
+      "status": 200
+    },
+    {
+      "check": "viewer01 role=admin owner=False observer=True",
+      "ok": true
+    },
+    {
+      "check": "login:staff01",
+      "ok": true,
+      "status": 200
+    },
+    {
+      "check": "staff01 session",
+      "ok": true,
+      "status": 200
+    },
+    {
+      "check": "staff01 role=staff owner=False observer=False",
+      "ok": true
+    },
+    {
+      "check": "login:staff02",
+      "ok": true,
+      "status": 200
+    },
+    {
+      "check": "staff02 session",
+      "ok": true,
+      "status": 200
+    },
+    {
+      "check": "staff02 role=staff owner=False observer=False",
+      "ok": true
+    },
+    {
+      "check": "viewer can read aggregate summary",
+      "ok": true,
+      "status": 200
+    },
+    {
+      "check": "viewer cannot list cases",
+      "ok": true,
+      "status": 403
+    },
+    {
+      "check": "viewer cannot export archive",
+      "ok": true,
+      "status": 403
+    },
+    {
+      "check": "staff cannot read management summary",
+      "ok": true,
+      "status": 403
+    },
+    {
+      "check": "staff cannot read audit log",
+      "ok": true,
+      "status": 403
+    },
+    {
+      "check": "non-owner admin cannot manage LINE recipients",
+      "ok": true,
+      "status": 403
+    },
+    {
+      "check": "LINE status readable",
+      "ok": true,
+      "status": 200
+    },
+    {
+      "check": "LINE stays dry_run (no live send)",
+      "ok": true
+    },
+    {
+      "check": "staff01 create case",
+      "ok": true,
+      "status": 200
+    },
+    {
+      "check": "workday 3",
+      "ok": true,
+      "status": 200
+    },
+    {
+      "check": "workday 5",
+      "ok": true,
+      "status": 200
+    },
+    {
+      "check": "workday 7",
+      "ok": true,
+      "status": 200
+    },
+    {
+      "check": "duplicate workday rejected",
+      "ok": true,
+      "status": 409
+    },
+    {
+      "check": "workday outside month rejected",
+      "ok": true,
+      "status": 422
+    },
+    {
+      "check": "performance added",
+      "ok": true,
+      "status": 200
+    },
+    {
+      "check": "fake PDF evidence rejected",
+      "ok": true,
+      "status": 415
+    },
+    {
+      "check": "evidence PNG uploaded",
+      "ok": true,
+      "status": 200
+    },
+    {
+      "check": "car expense (km x rate + toll + parking)",
+      "ok": true,
+      "status": 200
+    },
+    {
+      "check": "transit expense",
+      "ok": true,
+      "status": 200
+    },
+    {
+      "check": "claim submitted",
+      "ok": true,
+      "status": 200
+    },
+    {
+      "check": "owner of claim can view evidence",
+      "ok": true,
+      "status": 200
+    },
+    {
+      "check": "other staff cannot view evidence",
+      "ok": true,
+      "status": 404
+    },
+    {
+      "check": "viewer cannot view evidence",
+      "ok": true,
+      "status": 403
+    },
+    {
+      "check": "admin can view evidence",
+      "ok": true,
+      "status": 200
+    },
+    {
+      "check": "other staff cannot open the case",
+      "ok": true,
+      "status": 404
+    },
+    {
+      "check": "admin opens case",
+      "ok": true,
+      "status": 200
+    },
+    {
+      "check": "performance verified",
+      "ok": true,
+      "status": 200
+    },
+    {
+      "check": "expense approved (car)",
+      "ok": true,
+      "status": 200
+    },
+    {
+      "check": "expense approved (transit)",
+      "ok": true,
+      "status": 200
+    },
+    {
+      "check": "calculation (existing domain.py)",
+      "ok": true,
+      "status": 200
+    },
+    {
+      "check": "admin01 GET /api/cases/5c536ce792bcc966f9ce665c -> [200]",
+      "ok": true,
+      "status": 200
+    },
+    {
+      "check": "manual amount without CSV rejected",
+      "ok": true,
+      "status": 409
+    },
+    {
+      "check": "CSV (+1 yen) imported",
+      "ok": true,
+      "status": 200
+    },
+    {
+      "check": "accept with mismatching CSV",
+      "ok": true,
+      "status": 200
+    },
+    {
+      "check": "1-yen difference detected",
+      "ok": true,
+      "status": 200
+    },
+    {
+      "check": "admin01 GET /api/cases/5c536ce792bcc966f9ce665c -> [200]",
+      "ok": true,
+      "status": 200
+    },
+    {
+      "check": "case stays needs_reconciliation after mismatch",
+      "ok": true,
+      "note": "needs_reconciliation"
+    },
+    {
+      "check": "CSV (exact) imported",
+      "ok": true,
+      "status": 200
+    },
+    {
+      "check": "accounting accepted after repair",
+      "ok": true,
+      "status": 200
+    },
+    {
+      "check": "reconciliation ok",
+      "ok": true,
+      "status": 200
+    },
+    {
+      "check": "staff01 GET /api/cases/5c536ce792bcc966f9ce665c -> [200]",
+      "ok": true,
+      "status": 200
+    },
+    {
+      "check": "owner cannot approve before staff",
+      "ok": true,
+      "status": 409
+    },
+    {
+      "check": "stale revision approval rejected",
+      "ok": true,
+      "status": 409
+    },
+    {
+      "check": "staff approved (same revision/hash)",
+      "ok": true,
+      "status": 200
+    },
+    {
+      "check": "non-owner admin cannot owner-approve",
+      "ok": true,
+      "status": 403
+    },
+    {
+      "check": "owner approved",
+      "ok": true,
+      "status": 200
+    },
+    {
+      "check": "transfer scheduled",
+      "ok": true,
+      "status": 200
+    },
+    {
+      "check": "transfer recorded",
+      "ok": true,
+      "status": 200
+    },
+    {
+      "check": "duplicate transfer rejected",
+      "ok": true,
+      "status": 409
+    },
+    {
+      "check": "receipt confirmed",
+      "ok": true,
+      "status": 200
+    },
+    {
+      "check": "case complete",
+      "ok": true,
+      "status": 200
+    },
+    {
+      "check": "statement PDF",
+      "ok": true,
+      "status": 200
+    },
+    {
+      "check": "statement is a PDF",
+      "ok": true
+    },
+    {
+      "check": "archive JSON",
+      "ok": true,
+      "status": 200
+    },
+    {
+      "check": "archive lists the case",
+      "ok": true
+    },
+    {
+      "check": "archive CSV",
+      "ok": true,
+      "status": 200
+    },
+    {
+      "check": "archive CSV has rows",
+      "ok": true
+    },
+    {
+      "check": "archive PDF",
+      "ok": true,
+      "status": 200
+    },
+    {
+      "check": "archive PDF",
+      "ok": true
+    },
+    {
+      "check": "archive ZIP",
+      "ok": true,
+      "status": 200
+    },
+    {
+      "check": "ZIP holds PDF and CSV",
+      "ok": true
+    },
+    {
+      "check": "other staff cannot download statement",
+      "ok": true,
+      "status": 404
+    },
+    {
+      "check": "summary after completion",
+      "ok": true,
+      "status": 200
+    },
+    {
+      "check": "summary counts the completed case",
+      "ok": true,
+      "note": "{\"total\": 20, \"submitted\": 1, \"matched\": 1, \"complete\": 1}"
+    },
+    {
+      "check": "session survives 40 sequential requests",
+      "ok": true,
+      "note": "lost=0"
+    },
+    {
+      "check": "data visible on 40 sequential requests",
+      "ok": true,
+      "note": "stale=0"
+    }
+  ]
+}

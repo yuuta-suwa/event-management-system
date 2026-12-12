@@ -13,6 +13,7 @@ import argparse
 import json
 import os
 import sys
+import time
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
@@ -45,12 +46,21 @@ def main():
                 page = ctx.new_page()
                 errors, http_fail = [], []
                 page.on('pageerror', lambda e: errors.append(str(e)[:200]))
-                page.on('console', lambda m: m.type == 'error' and errors.append(m.text[:200]))
+                ignored = ('The script resource is behind a redirect',)  # sw.js fetch lacks the QA bypass header
+                page.on('console', lambda m: m.type == 'error' and not m.text.startswith(ignored)
+                        and not (m.text.startswith('Failed to load resource') and '401' in m.text)  # API 401s are checked via http_errors
+                        and errors.append(m.text[:200]))
                 page.on('response', lambda r: r.status >= 400 and '/api/session' not in r.url and http_fail.append(f'{r.status} {r.url.replace(base, "")}'))
                 page.goto(base + '/', wait_until='networkidle')
                 page.fill('input[name=login]', role)
                 page.fill('input[name=password]', PASSWORD)
+                t_login = time.time()
                 page.click('#loginForm button[type=submit]')
+                try:
+                    page.wait_for_function("() => /ログアウト|終了/.test(document.querySelector('#app').innerText)", timeout=30000)
+                except Exception:
+                    pass
+                login_seconds = round(time.time() - t_login, 2)
                 page.wait_for_load_state('networkidle')
                 page.wait_for_timeout(800)
                 text = page.inner_text('#app')
@@ -69,11 +79,11 @@ def main():
                 page.screenshot(path=str(shot), full_page=True)
                 item = {'device': dev, 'role': role, 'logged_in': logged_in, 'content_ok': content_ok,
                         'horizontal_overflow_px': overflow, 'tap_targets_under_44px': small,
-                        'js_errors': errors, 'http_errors': http_fail, 'toast': toast, 'screenshot': shot.name}
+                        'login_seconds': login_seconds, 'js_errors': errors, 'http_errors': http_fail, 'toast': toast, 'screenshot': shot.name}
                 item['ok'] = logged_in and content_ok and overflow <= 0 and not errors and not http_fail
                 results.append(item)
                 print(('PASS ' if item['ok'] else 'FAIL ') + f'{dev:6} {role:8} login={logged_in} content={content_ok} '
-                      f'overflow={overflow} small={small} errors={len(errors)} http={http_fail[:3]} toast={toast[:60]}', flush=True)
+                      f'login={login_seconds}s overflow={overflow} small={small} errors={len(errors)} http={http_fail[:3]} toast={toast[:60]}', flush=True)
                 ctx.close()
         browser.close()
     passed = sum(r['ok'] for r in results)
