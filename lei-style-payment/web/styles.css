@@ -245,6 +245,34 @@ html{min-height:100%;background:
 .v35 .staff-home .next-row .count-chip{justify-self:start}
 @media (max-width:1279px){.v35 .staff-home .next-note{display:block}.v35 .staff-home .next-chevron{grid-column:4}}
 
+/* ---------- Mentor review (demo decision sheet; nothing is saved) ---------- */
+.v35 .mentor-note{margin:-2px 4px 2px;font-size:13px}
+.v35 .mentor-item{padding:18px 22px;display:flex;flex-direction:column;gap:12px}
+.v35 .mentor-item.picked{border-color:rgba(255,255,255,.95)}
+.v35 .mentor-head{display:flex;align-items:center;gap:12px}
+.v35 .mentor-head h3{margin:0;font-size:16px;font-weight:800;flex:1;min-width:0}
+.v35 .mentor-no{flex:none;display:inline-flex;align-items:center;justify-content:center;min-width:40px;height:30px;padding:0 10px;border-radius:10px;font-weight:800;font-size:13px;color:var(--primary-deep);background:linear-gradient(180deg,#fff,rgba(226,222,255,.95));box-shadow:inset 0 1px 0 #fff,0 4px 10px rgba(80,65,233,.14)}
+.v35 .mentor-meta{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0}
+.v35 .mentor-meta div{padding:10px 14px;border-radius:12px;background:rgba(255,255,255,.55);box-shadow:inset 0 1px 0 #fff,inset 0 0 0 1px rgba(120,130,200,.1)}
+.v35 .mentor-meta dt{font-size:12px;font-weight:700;color:var(--text-secondary)}
+.v35 .mentor-meta dd{margin:2px 0 0;font-size:14px;font-weight:600;color:var(--ink)}
+.v35 .mentor-options{display:flex;flex-wrap:wrap;gap:8px;border:0;margin:0;padding:0}
+.v35 .mentor-option{position:relative;display:inline-flex;align-items:center;min-height:44px;padding:6px 16px;border-radius:999px;cursor:pointer;font-weight:700;font-size:14px;color:var(--ink);background:linear-gradient(180deg,rgba(255,255,255,.96),rgba(242,242,255,.82));border:1px solid rgba(255,255,255,.95);box-shadow:0 4px 12px rgba(64,72,180,.1),inset 0 1px 0 #fff,inset 0 0 0 1px rgba(120,130,200,.16)}
+.v35 .mentor-option input{position:absolute;opacity:0;width:1px;height:1px;margin:0}
+.v35 .mentor-option:focus-within{box-shadow:var(--focus-ring)}
+.v35 .mentor-option:hover{color:var(--primary-deep)}
+.v35 .mentor-option.checked{color:#fff;background:radial-gradient(120% 70% at 50% -10%,rgba(255,255,255,.38),rgba(255,255,255,0) 60%),linear-gradient(180deg,#6a5cfa,#4634e2);border-color:rgba(255,255,255,.4);box-shadow:0 8px 20px rgba(80,65,233,.3),inset 0 1px 0 rgba(255,255,255,.5)}
+.v35 .mentor-option .rec{font-style:normal;margin-left:8px;font-size:11px;font-weight:800;padding:1px 8px;border-radius:999px;color:var(--success-ink);background:rgba(220,246,234,.95)}
+.v35 .mentor-option.checked .rec{color:var(--success-ink);background:#fff}
+.v35 .mentor-comment{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;color:var(--text-secondary)}
+.v35 .mentor-comment textarea,.v35 .mentor-summary{width:100%;font:inherit;font-size:14px;font-weight:500;color:var(--ink);padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.95);background:rgba(255,255,255,.88);box-shadow:inset 0 1px 0 #fff,inset 0 0 0 1px rgba(120,130,200,.16);resize:vertical}
+.v35 .mentor-finish{padding:20px 22px;display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+.v35 .mentor-finish .section-title{margin:0}
+.v35 .mentor-finish p{margin:0}
+.v35 .mentor-actions{display:flex;flex-wrap:wrap;gap:10px}
+.v35 .mentor-summary{font-size:13px;line-height:1.7;min-height:220px}
+@media (max-width:767px){.v35 .mentor-meta{grid-template-columns:1fr}.v35 .mentor-item{padding:16px}.v35 .mentor-option{font-size:13.5px;padding:6px 14px}}
+
 /* ---------- Login (frosted) ---------- */
 .v35 .login-page{background:transparent}
 .v35 .login-brand{background:linear-gradient(135deg,rgba(12,21,55,.94),rgba(57,39,204,.9))}

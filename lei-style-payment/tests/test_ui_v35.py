@@ -177,3 +177,16 @@ def test_service_worker_never_caches_api_or_documents():
 @pytest.mark.parametrize('name', ['main.js', 'sw.js'])
 def test_javascript_syntax(name):
     subprocess.run(['node', '--check', str(WEB / name)], check=True)
+
+
+def test_mentor_review_is_display_only_and_management_only():
+    """Mentor decision sheet (demo): no server writes, no personal data, not offered to applicants."""
+    body = JS[JS.index('const MENTOR_GROUPS='):JS.index('const STAFF_FLOW=')]
+    assert 'api(' not in body and 'mutate(' not in body and 'fetch(' not in body
+    assert 'full_name' not in body and 'state.cases' not in body and 'state.detail' not in body
+    assert '選択内容は保存されず、計算にも反映されません' in body
+    handlers = JS[JS.index("if(action==='mentor-summary')"):JS.index("if(action==='mobile-menu')")]
+    assert 'api(' not in handlers and 'mutate(' not in handlers
+    assert "if(state.tab==='mentor'&&state.user.role==='admin')return mentorPage();" in JS
+    staff_nav = JS[JS.index("if(state.user.role==='staff')return [["):]
+    assert "'mentor'" not in staff_nav[:staff_nav.index('\n')]

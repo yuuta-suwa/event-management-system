@@ -329,7 +329,17 @@ def main():
             for path in ('/api/cases', '/api/archive?year=2026&format=csv', '/api/owner/line/recipients'):
                 record(f'UI-08 viewer API {path} rejected', viewer.request.get(base + path).status == 403)
             record('UI-08 viewer cannot widen business scope', viewer.request.get(f'{base}/api/management/summary?period={args.period}&business=他事業').status == 403)
-            record('viewer nav only dashboard + LINE', set(viewer.locator('.side-nav [data-nav]').evaluate_all('els=>els.map(e=>e.dataset.nav)')) == {'home', 'line'})
+            # 2026-12-13: mentor decision sheet added for the viewer (display only, no case data).
+            record('viewer nav only dashboard + mentor review + LINE', set(viewer.locator('.side-nav [data-nav]').evaluate_all('els=>els.map(e=>e.dataset.nav)')) == {'home', 'mentor', 'line'})
+            viewer.locator('.side-nav [data-tab=mentor]').click()
+            viewer.locator('.mentor-page').wait_for(timeout=8000)
+            settled(viewer)
+            record('viewer mentor review has no staff names / case links / write controls',
+                   viewer.locator('.mentor-page').count() == 1 and 'サンプルスタッフ' not in viewer.locator('#app').inner_text()
+                   and viewer.locator('[data-action=open-management-case],[data-action=owner-approve],[data-action=staff-approve],[data-action=download]').count() == 0)
+            viewer.locator('.side-nav [data-tab=home]').click()
+            viewer.locator('.kpi-summary').wait_for(timeout=8000)
+            settled(viewer)
             overflow(viewer, 'viewer 1440 dashboard')
             shot(viewer, 'V35_Dashboard_Viewer_PC1440.png')
             viewer.set_viewport_size({'width': 390, 'height': 844})
