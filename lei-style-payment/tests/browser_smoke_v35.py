@@ -1,9 +1,9 @@
 """Ver.3.5 Frosted Glass UI — real-HTTP browser E2E on a synthetic database.
 
 Prepare the DB with scripts/seed_ui_design_scenario.py (approved-image numbers) first.
-The script starts its own loopback server in DEMO_MODE / LINE dry_run, drives Chromium,
+The script starts its own loopback server in DEMO_MODE / EMAIL_MODE=dry_run, drives Chromium,
 writes screenshots + a JSON report, and stops the server in finally.
-It does NOT validate real LINE delivery, real devices, Safari/iOS rendering or production security.
+It does NOT validate real email delivery, real devices, Safari/iOS rendering or production security.
 
 Example:
   DEMO_MODE=1 PAYMENT_DB_PATH=/tmp/lei-design.sqlite3 CHROMIUM_EXECUTABLE_PATH=/opt/pw-browsers/chromium \
@@ -63,8 +63,8 @@ def main():
         sock.bind(('127.0.0.1', 0))
         port = sock.getsockname()[1]
     base = f'http://127.0.0.1:{port}'
-    env = {**os.environ, 'DEMO_MODE': '1', 'LINE_MODE': 'dry_run', 'PYTHONPATH': str(ROOT)}
-    report = {'started_at': datetime.now(timezone.utc).isoformat(), 'real_http': True, 'external_line_delivery': False,
+    env = {**os.environ, 'DEMO_MODE': '1', 'EMAIL_MODE': 'dry_run', 'PYTHONPATH': str(ROOT)}
+    report = {'started_at': datetime.now(timezone.utc).isoformat(), 'real_http': True, 'external_email_delivery': False,
               'period': args.period, 'checks': [], 'page_errors': [], 'console_errors': [], 'http_failures': [],
               'screenshots': []}
     proc = subprocess.Popen([sys.executable, '-m', 'uvicorn', 'server.main:app', '--host', '127.0.0.1', '--port', str(port)],
@@ -77,7 +77,7 @@ def main():
     def track(page, label, allow=()):
         page.on('pageerror', lambda e: report['page_errors'].append({'screen': label, 'error': str(e)}))
         page.on('console', lambda m: report['console_errors'].append({'screen': label, 'text': m.text})
-                if m.type == 'error' and '401 (Unauthorized)' not in m.text and not any(a in m.text for a in allow) else None)
+                if m.type == 'error' and '401 (Unauthorized)' not in m.text and not any(isinstance(a, str) and a in m.text for a in allow) else None)
 
         def response(r):
             path = urlparse(r.url).path
@@ -147,9 +147,9 @@ def main():
             api = page.request.get(f'{base}/api/management/summary?period={args.period}').json()
             q, total = api['summary'], api['population']['expected_cases']
             # UI-01 information order
-            tops = page.evaluate("""['.kpi-summary','.priority-alert','.next-list','.pipeline','.line-link']
+            tops = page.evaluate("""['.kpi-summary','.priority-alert','.next-list','.pipeline','.mail-link']
                 .map(s=>document.querySelector(s)?.getBoundingClientRect().top??-1)""")
-            record('UI-01 order: 3KPI > alert > next > 6 stages > LINE link', all(t >= 0 for t in tops) and tops == sorted(tops), tops)
+            record('UI-01 order: 3KPI > alert > next > 6 stages > email link', all(t >= 0 for t in tops) and tops == sorted(tops), tops)
             record('UI-01 exactly 3 KPIs', page.locator('.kpi').count() == 3)
             record('UI-01 exactly 6 stages', page.locator('.pipeline .stage').count() == 6)
             record('header shows 報酬管理 + 自動照合', page.locator('.topbar h1').inner_text() == '報酬管理' and page.locator('.auto-badge').is_visible())
@@ -277,7 +277,7 @@ def main():
                 shot(page, f'V35_Dashboard_{label}.png')
                 if w < 768:
                     shot(page, f'V35_Dashboard_{label}_viewport.png', full=False)
-                for tab in ('claims', 'statement', 'archive', 'line', 'notifications', 'audit'):
+                for tab in ('claims', 'statement', 'archive', 'mail', 'notifications', 'audit'):
                     page.evaluate(f"document.querySelector('[data-tab={tab}]')?.click()")
                     if not page.locator(f'[data-tab={tab}]').count():
                         page.locator('[data-nav=settings]:visible').first.click()
@@ -285,8 +285,29 @@ def main():
                         page.locator(f'.seg-nav [data-tab={tab}]').click()
                     settled(page)
                     overflow(page, f'owner {label} {tab}')
-                    if w in (1440, 390) and tab in ('statement', 'line'):
+                    if w in (1440, 390) and tab in ('statement', 'mail'):
                         shot(page, f'V35_{tab.capitalize()}_{label}.png')
+            # 2026-12-13 spec change: email notifications replace LINE (dry_run, fictional addresses)
+            page.set_viewport_size({'width': 1440, 'height': 900})
+            page.locator('.side-nav [data-nav=settings]').click()
+            settled(page)
+            page.locator('.seg-nav [data-tab=mail]').click()
+            page.locator('.mail-own').wait_for(timeout=8000)
+            settled(page)
+            text = page.locator('#app').inner_text()
+            record('EM-01 owner sees own address, recipients form and staff counts only',
+                   'owner01@example.com' in text and page.locator('#emailRecipientForm').count() == 1
+                   and 'staff01@example.com' not in text and 'サンプルスタッフ' not in text
+                   and page.locator('.delivery-stats strong').first.inner_text() == '20')
+            record('EM-02 viewer waits for owner activation (masked)', page.locator('.recipient-row', has_text='vi***@example.com').locator('.tag').inner_text() == '社長の有効化待ち')
+            preview = page.locator('.mail-preview .mail-body').inner_text()
+            record('EM-03 management preview is aggregate only', '件' in preview and '円' not in preview and 'サンプルスタッフ' not in preview)
+            page.locator('[data-action=email-queue][data-kind=daily]').click()
+            page.locator('#toast.visible').wait_for(timeout=8000)
+            record('EM-04 queue creates dry-run records only', 'メールは送信していません' in page.locator('#toast').inner_text())
+            settled(page)
+            record('EM-05 queue table masks address', page.locator('.recipient-edit table').count() >= 1 and 'owner01@example.com' not in (page.locator('.recipient-edit table').first.text_content() or '') and 'ow***@example.com' in (page.locator('.recipient-edit table').first.text_content() or ''))
+            page.locator('#toast.visible').wait_for(state='hidden', timeout=8000)
             # UI-15 failure and loading states
             page.set_viewport_size({'width': 1440, 'height': 900})
             page.route('**/api/management/summary**', lambda route: route.fulfill(status=500, body='{"detail":"synthetic failure"}', content_type='application/json'))
@@ -296,17 +317,19 @@ def main():
             shot(page, 'V35_Dashboard_Error_PC1440.png', full=False)
             page.unroute('**/api/management/summary**')
 
-            def slow(route):
-                time.sleep(1.2)
-                route.continue_()
+            # Hold the summary request until the loading state has been checked (deterministic;
+            # a sleeping handler blocks Playwright's dispatcher and made this check flaky).
+            held = []
             page.locator('[data-action=refresh]').click()
             settled(page)
-            page.route('**/api/management/summary**', slow)
+            page.route('**/api/management/summary**', lambda route: held.append(route))
             page.locator('#management-business').select_option(api['business_options'][0])
             page.wait_for_selector('.skeleton', timeout=3000)
             record('UI-15 loading skeleton shows no dummy numbers', page.locator('.dashboard [aria-busy=true] .kpi-value').count() == 0 and page.locator('[aria-busy=true]').count() >= 1)
-            settled(page)
+            for route in held:
+                route.continue_()
             page.unroute('**/api/management/summary**')
+            settled(page)
             ctx.close()
 
             # ---------------- Read-only viewer ----------------
@@ -326,11 +349,11 @@ def main():
                    if api['scope']['label'] == viewer.locator('#management-business option').first.inner_text() or True else True)
             record('UI-08 viewer scope filter is fixed', viewer.locator('#management-business').is_disabled())
             record('UI-08 viewer did not call personal APIs', not any(c in ('/api/cases', '/api/meta', '/api/notifications') for c in calls), sorted(set(calls)))
-            for path in ('/api/cases', '/api/archive?year=2026&format=csv', '/api/owner/line/recipients'):
+            for path in ('/api/cases', '/api/archive?year=2026&format=csv', '/api/owner/email/recipients', '/api/owner/email/queue'):
                 record(f'UI-08 viewer API {path} rejected', viewer.request.get(base + path).status == 403)
             record('UI-08 viewer cannot widen business scope', viewer.request.get(f'{base}/api/management/summary?period={args.period}&business=他事業').status == 403)
             # 2026-12-13: mentor decision sheet added for the viewer (display only, no case data).
-            record('viewer nav only dashboard + mentor review + LINE', set(viewer.locator('.side-nav [data-nav]').evaluate_all('els=>els.map(e=>e.dataset.nav)')) == {'home', 'mentor', 'line'})
+            record('viewer nav only dashboard + mentor review + email', set(viewer.locator('.side-nav [data-nav]').evaluate_all('els=>els.map(e=>e.dataset.nav)')) == {'home', 'mentor', 'mail'})
             viewer.locator('.side-nav [data-tab=mentor]').click()
             viewer.locator('.mentor-page').wait_for(timeout=8000)
             settled(viewer)
@@ -345,20 +368,23 @@ def main():
             viewer.set_viewport_size({'width': 390, 'height': 844})
             overflow(viewer, 'viewer 390 dashboard')
             shot(viewer, 'V35_Dashboard_Viewer_iPhone390.png')
-            viewer.locator('.mobile-nav [data-nav=line]').click()
+            viewer.locator('.mobile-nav [data-nav=mail]').click()
+            viewer.locator('.mail-own').wait_for(timeout=8000)
             settled(viewer)
-            record('UI-12 viewer LINE page has no owner configuration', viewer.locator('#lineRecipientForm').count() == 0)
-            overflow(viewer, 'viewer 390 LINE')
+            record('UI-12 viewer email page has no owner configuration',
+                   viewer.locator('#emailRecipientForm,[data-action=email-queue],[data-action=email-toggle]').count() == 0
+                   and 'viewer01@example.com' in viewer.locator('.mail-own').inner_text())
+            overflow(viewer, 'viewer 390 email')
             vctx.close()
 
             # ---------------- General user (staff) ----------------
             sctx = browser.new_context(viewport={'width': 390, 'height': 844}, locale='ja-JP', timezone_id='Asia/Tokyo')
             staff = sctx.new_page()
-            track(staff, 'staff', allow=(('/api/management/summary', 403), '403 (Forbidden)'))
+            track(staff, 'staff', allow=(('/api/management/summary', 403), '403 (Forbidden)', ('/api/me/email', 422), '422 (Unprocessable'))
             login(staff, 'staff01')
             record('staff home has 3 tasks and no management KPIs',
                    staff.locator('.task').count() == 3 and staff.locator('.kpi-summary,.pipeline,.priority-alert').count() == 0)
-            record('staff has no LINE / settings nav', staff.locator('[data-tab=line],[data-nav=settings]').count() == 0)
+            record('staff has no management email / settings nav', staff.locator('[data-tab=mail],[data-nav=settings]').count() == 0)
             record('staff API rejects management summary', staff.request.get(f'{base}/api/management/summary').status == 403)
             record('staff bottom nav 5 items', staff.locator('.mobile-nav .mobile-item').count() == 5)
             small = small_targets(staff, '.mobile-item,.task .btn,.task .action-primary')
@@ -369,6 +395,41 @@ def main():
                 staff.locator(f'.mobile-nav [data-tab={tab}]').click()
                 settled(staff)
                 overflow(staff, f'staff 390 {tab}')
+            # Staff email: own address only, change -> code -> verify -> turn on; no amounts.
+            # The tab is already open, so the click re-renders it: mark the old panel and wait
+            # for its replacement before typing (otherwise the re-render wipes the input).
+            staff.evaluate("document.querySelector('.mail-own')?.setAttribute('data-stale','1')")
+            staff.locator('.mobile-nav [data-tab=notifications]').click()
+            staff.locator('.mail-own:not([data-stale])').wait_for(timeout=8000)
+            settled(staff)
+            record('EM-06 staff sees own email and status preview without amounts',
+                   'staff01@example.com' in staff.locator('.mail-own').inner_text()
+                   and '金額はメールに記載しません' in staff.locator('.mail-preview .mail-body').inner_text()
+                   and '円' not in staff.locator('.mail-preview .mail-body').inner_text())
+            staff.locator('#email-address').fill('real.person@gmail.com')
+            staff.locator('#emailAddressForm button[type=submit]').click()
+            staff.locator('#toast.visible').wait_for(timeout=8000)
+            record('EM-07 real-looking domain refused in demo', '架空のアドレス' in staff.locator('#toast').inner_text())
+            staff.locator('#toast.visible').wait_for(state='hidden', timeout=8000)
+            staff.locator('#email-address').fill('staff01.new@example.com')
+            staff.locator('#emailAddressForm button[type=submit]').click()
+            staff.locator('#email-demo-code').wait_for(timeout=8000)
+            settled(staff)
+            staff.locator('#email-code').fill(staff.locator('#email-demo-code').inner_text())
+            staff.locator('#emailVerifyForm button[type=submit]').click()
+            staff.locator('[data-action=email-staff-toggle]').wait_for(timeout=8000)
+            settled(staff)
+            record('EM-08 changed address verified and left off until the person turns it on',
+                   'staff01.new@example.com' in staff.locator('.mail-own').inner_text()
+                   and staff.locator('.mail-own .tag').inner_text() == '通知オフ')
+            staff.locator('[data-action=email-staff-toggle]').click()
+            staff.locator('.mail-own .tag', has_text='通知有効').wait_for(timeout=8000)
+            settled(staff)
+            staff.locator('#toast.visible').wait_for(state='hidden', timeout=8000)
+            small = small_targets(staff, '.mail-own .btn,.mail-own input')
+            record('EM-09 staff email controls >=44px', not small, small)
+            overflow(staff, 'staff 390 email')
+            shot(staff, 'V35_StaffMail_iPhone390.png')
             staff.locator('.mobile-nav [data-tab=claims]').click()
             settled(staff)
             shot(staff, 'V35_StaffClaims_iPhone390.png')

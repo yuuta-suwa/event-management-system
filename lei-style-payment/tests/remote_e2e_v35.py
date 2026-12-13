@@ -1,7 +1,7 @@
 """Ver.3.5 remote QA: run the full business flow against a deployed demo URL.
 
-Fictional data only. Never sends LINE, never touches a bank. Intended for the
-Vercel demo (`lei-style-payment-demo`), which forces DEMO_MODE=1 / LINE dry_run.
+Fictional data only. Never sends email, never touches a bank. Intended for the
+Vercel demo (`lei-style-payment-demo`), which forces DEMO_MODE=1 / EMAIL_MODE=dry_run.
 
 Usage:
   LEI_BASE_URL=https://lei-style-payment-demo.vercel.app \
@@ -103,10 +103,12 @@ def main():
     run.req('viewer01', 'get', '/api/archive?year=2026', 403, 'viewer cannot export archive')
     run.req('staff01', 'get', f'/api/management/summary?period={P}', 403, 'staff cannot read management summary')
     run.req('staff01', 'get', '/api/admin/audit', 403, 'staff cannot read audit log')
-    run.req('admin01', 'get', '/api/owner/line/recipients', 403, 'non-owner admin cannot manage LINE recipients')
-    s = run.req('owner01', 'get', '/api/management/line/status', 200, 'LINE status readable')
+    run.req('admin01', 'get', '/api/owner/email/recipients', 403, 'non-owner admin cannot manage email recipients')
+    run.req('viewer01', 'get', '/api/owner/email/queue', 403, 'viewer cannot read the email queue')
+    s = run.req('owner01', 'get', '/api/me/email', 200, 'email status readable')
     if s.status_code == 200:
-        run.check('LINE stays dry_run (no live send)', s.json().get('mode') == 'dry_run' and not s.json().get('live_ready'))
+        run.check('email stays dry_run (no live send)', s.json().get('mode') == 'dry_run' and not s.json().get('live_ready'))
+    run.req('owner01', 'get', '/api/management/line/status', 404, 'LINE API removed')
 
     # 2. Claim: workdays, performance, evidence, transport (car / transit / pass), submit.
     r = run.req('staff01', 'post', '/api/cases', json={'period': P, 'business': '通信事業'}, name='staff01 create case')

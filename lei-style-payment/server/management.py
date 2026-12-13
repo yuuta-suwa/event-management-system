@@ -7,7 +7,7 @@ proxy for a formal monthly assignment roster; leave/zero-work exemptions and
 contract termination still require an approved business rule before production.
 
 Counts use cases (person x business x month), never mix people with cases, and
-never interpret a LINE API acceptance as a person's business confirmation.
+never interpret a notification record as a person's business confirmation.
 """
 from __future__ import annotations
 
@@ -156,7 +156,7 @@ def _get_summary(db, period, scope=None, include_actions=False, on=None):
 
     `scope` must be derived from get_access(), never directly from URL parameters.
     All sensitive detail is in actions and only when explicitly requested by the
-    trusted full-administrator route. A LINE caller must leave include_actions off.
+    trusted full-administrator route. A notification caller must leave include_actions off.
     """
     start, end = _period_bounds(period)
     access = normalize_scope(scope)

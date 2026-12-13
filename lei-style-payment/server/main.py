@@ -28,12 +28,12 @@ async def lifespan(app):
         raise RuntimeError('Safety stop: this prototype runs only with DEMO_MODE=1. No production deployment.')
     init_db()
     from .management import init_management
-    from .line_integration import init_line
+    from .email_notifications import init_email
     with connect() as db:
         init_management(db,seed_demo=True)
-        init_line(db)
+        init_email(db)
     yield
-app=FastAPI(title='LEI STYLE 報酬管理 検証版', version='3.4-line-management-demo', lifespan=lifespan)
+app=FastAPI(title='LEI STYLE 報酬管理 検証版', version='3.5-email-management-demo', lifespan=lifespan)
 app.mount('/assets',StaticFiles(directory=str(WEB)),name='assets')
 
 @app.middleware('http')
@@ -73,7 +73,7 @@ class DueIn(BaseModel): due_on: str; policy_reference: str; reason: str='契約�
 def homepage(): return FileResponse(WEB/'index.html',headers={'Cache-Control':'no-store'})
 
 @app.get('/health')
-def health(): return {'ok':True,'mode':'isolated-demo','bank_integration':False,'growthup_live':False,'google_sheets_live':False,'numbers_csv_import':True,'independent_reconciliation':True,'push_delivery':False,'email_delivery':False,'management_dashboard':True,'line_connector':'implemented_not_live_verified'}
+def health(): return {'ok':True,'mode':'isolated-demo','bank_integration':False,'growthup_live':False,'google_sheets_live':False,'numbers_csv_import':True,'independent_reconciliation':True,'push_delivery':False,'email_delivery':False,'email_notifications':'dry_run_only','management_dashboard':True}
 
 def bad(status,detail): raise HTTPException(status_code=status,detail=detail)
 
@@ -99,8 +99,8 @@ def user_from_request(req:Request, require_csrf:bool=False):
     user['management_scope']=access
     if user['observer_only']:
         allowed={('GET','/api/session'),('POST','/api/logout'),
-                 ('GET','/api/management/summary'),('GET','/api/management/line/status'),
-                 ('POST','/api/management/line/link-code')}
+                 ('GET','/api/management/summary'),('GET','/api/me/email'),('POST','/api/me/email'),
+                 ('DELETE','/api/me/email'),('POST','/api/me/email/verify'),('GET','/api/me/email/preview')}
         if (req.method,req.url.path) not in allowed:
             bad(403,'このアカウントは管理状況の閲覧専用です')
     return user

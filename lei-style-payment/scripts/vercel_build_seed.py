@@ -15,9 +15,7 @@ out = ROOT / 'build_seed' / f'design-{period}.sqlite3'
 out.parent.mkdir(parents=True, exist_ok=True)
 for suffix in ('', '-wal', '-shm'):
     Path(str(out) + suffix).unlink(missing_ok=True)
-env = {**os.environ, 'DEMO_MODE': '1', 'LINE_MODE': 'dry_run', 'PAYMENT_DB_PATH': str(out), 'PYTHONPATH': str(ROOT)}
-for key in ('LINE_ENABLE_LIVE_SEND', 'LINE_CHANNEL_ACCESS_TOKEN', 'LINE_CHANNEL_SECRET'):
-    env.pop(key, None)
+env = {**os.environ, 'DEMO_MODE': '1', 'EMAIL_MODE': 'dry_run', 'PAYMENT_DB_PATH': str(out), 'PYTHONPATH': str(ROOT)}
 subprocess.run([sys.executable, str(ROOT / 'scripts' / 'seed_ui_design_scenario.py'), '--period', period], check=True, env=env, cwd=ROOT)
 import sqlite3  # noqa: E402
 with sqlite3.connect(out) as db:

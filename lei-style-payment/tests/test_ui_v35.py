@@ -1,7 +1,7 @@
 """Ver.3.5 Frosted Glass UI (W1) regression tests. Synthetic data only, no network.
 
 Covers the server/data side of the UI phase:
-- frozen accounting / approval / LINE files stay byte-identical to the Ver3.4 release,
+- frozen accounting / tax / approval files stay byte-identical to the Ver3.4 release,
 - the approved design's fictional numbers (20/18/16/12, mismatch 1, unreconciled 3)
   are reproduced by real API aggregation and are mutually consistent (UI-10),
 - the dashboard scope filter can only narrow, never widen, DB-derived access (UI-08/12),
@@ -25,12 +25,14 @@ ROOT = Path(__file__).resolve().parent.parent
 WEB = ROOT / 'web'
 sys.path.insert(0, str(ROOT / 'scripts'))
 
-FROZEN = ['server/domain.py', 'server/external_csv.py', 'server/aibl33_routes.py', 'server/db.py',
-          'server/main.py', 'server/line_integration.py', 'scripts/line_worker.py']
+# Calculation, tax, approval-hash, CSV and DB-schema files stay byte-identical to Ver.3.4.
+# server/main.py left this list with the Ver.3.5 email spec change (owner decision): only the
+# startup hook, /health flags and the viewer allowlist changed. LINE files were removed.
+FROZEN = ['server/domain.py', 'server/external_csv.py', 'server/aibl33_routes.py', 'server/db.py']
 
 
 @pytest.mark.parametrize('path', FROZEN)
-def test_accounting_tax_approval_and_line_files_are_unchanged_from_ver34(path):
+def test_accounting_tax_and_approval_files_are_unchanged_from_ver34(path):
     manifest = json.loads((ROOT / 'RELEASE_MANIFEST_SHA256.json').read_text())
     files = manifest.get('files', manifest)
     assert hashlib.sha256((ROOT / path).read_bytes()).hexdigest() == files[path]['sha256']
@@ -113,10 +115,10 @@ def test_staff_cannot_read_dashboard_even_with_filter(two_businesses):
     assert two_businesses.get('/api/management/summary?business=通信事業').status_code == 403
 
 
-def test_line_summary_carries_no_drilldown_rows(env):
-    from server.management_routes import summary_for_line
+def test_notice_summary_carries_no_drilldown_rows(env):
+    from server.management_routes import summary_for_notice
     with store.connect() as db:
-        data = summary_for_line(db, '2026-12', 'all', None)
+        data = summary_for_notice(db, '2026-12', 'all', None)
     assert data['actions'] == [] and 'business_options' not in data
     assert 'サンプルスタッフ' not in json.dumps(data, ensure_ascii=False)
 
@@ -138,7 +140,7 @@ def test_kpis_are_bound_to_api_fields_not_design_constants():
 def test_dashboard_information_order_matches_approved_design():
     body = JS[JS.index('function adminHome()'):]
     body = body[:body.index('\nfunction ')]
-    order = [body.index(x) for x in ('kpiSummary(', 'priorityAlert(', 'nextActions(', 'monthlyPipeline(', 'lineSettingsLink(')]
+    order = [body.index(x) for x in ('kpiSummary(', 'priorityAlert(', 'nextActions(', 'monthlyPipeline(', 'mailSettingsLink(')]
     assert order == sorted(order)
 
 
@@ -190,3 +192,16 @@ def test_mentor_review_is_display_only_and_management_only():
     assert "if(state.tab==='mentor'&&state.user.role==='admin')return mentorPage();" in JS
     staff_nav = JS[JS.index("if(state.user.role==='staff')return [["):]
     assert "'mentor'" not in staff_nav[:staff_nav.index('\n')]
+
+
+def test_line_ui_is_fully_removed_and_email_ui_is_dry_run_only():
+    # 2026-12-13 spec change: LINE notifications replaced by email (owner decision).
+    outside_mentor = JS[:JS.index('const MENTOR_ITEMS=')] + JS[JS.index('function mentorPage('):]
+    assert 'LINE' not in outside_mentor and '/line/' not in JS and 'linePage' not in JS
+    assert '.line-preview' not in CSS and '.line-link' not in CSS
+    for path in ('/api/me/email', '/api/me/email/verify', '/api/me/email/active', '/api/owner/email/recipients/', '/api/owner/email/queue'):
+        assert path in JS
+    body = JS[JS.index('function ownEmailPanel('):JS.index('function mailPage(')]
+    # Owner panel shows staff only as counts; addresses are masked server-side.
+    assert 'state.emailStaff' in body and 'address_masked' in body and 'full_name' not in body
+    assert 'メールは実際には送信しません' in JS and 'メールは送信していません' in JS

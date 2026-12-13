@@ -6,10 +6,10 @@ company transfer recorded 13, receipt confirmed 12, fully complete 12.
 
 Everything goes through the existing HTTP API (calculation, CSV reconciliation,
 approvals, payment records), so the dashboard numbers come from server aggregation,
-never from UI constants. Never sends LINE, never touches a bank, never uses real people.
+never from UI constants. Never sends email, never touches a bank, never uses real people.
 
 Example:
-  DEMO_MODE=1 LINE_MODE=dry_run PAYMENT_DB_PATH=/tmp/lei-design.sqlite3 \
+  DEMO_MODE=1 EMAIL_MODE=dry_run PAYMENT_DB_PATH=/tmp/lei-design.sqlite3 \
   PYTHONPATH=. python3 scripts/seed_ui_design_scenario.py --period 2026-11
 Use a fresh database; existing cases are never removed or overwritten.
 """
@@ -27,8 +27,8 @@ PASSWORD = 'Demo-Only!2026'
 
 
 def seed(period):
-    if os.getenv('DEMO_MODE') != '1' or os.getenv('LINE_MODE', 'dry_run') != 'dry_run':
-        raise SystemExit('Only DEMO_MODE=1 and LINE_MODE=dry_run are supported.')
+    if os.getenv('DEMO_MODE') != '1' or os.getenv('EMAIL_MODE', 'dry_run') != 'dry_run':
+        raise SystemExit('Only DEMO_MODE=1 and EMAIL_MODE=dry_run are supported.')
     if not re.fullmatch(r'20\d\d-(0[1-9]|1[0-2])', period):
         raise SystemExit('--period must be YYYY-MM')
     with TestClient(app) as client:
@@ -106,6 +106,21 @@ def seed(period):
                 continue
             login(who)
             request('post', f'/api/cases/{cid}/receipt', json={'received_yen': amount, 'received_on': period + '-09'})
+        # Email notification settings (fictional reserved domains only; nothing is sent).
+        # owner01 and staff01 are verified and on; viewer01 is verified and waits for the
+        # owner's activation; everyone else has not registered an address yet.
+        for who, address in (('owner01', 'owner01@example.com'), ('viewer01', 'viewer01@example.com'),
+                             ('staff01', 'staff01@example.com')):
+            login(who)
+            code = request('post', '/api/me/email', json={'address': address})['demo_code']
+            request('post', '/api/me/email/verify', json={'code': code})
+            if who == 'staff01':
+                request('post', '/api/me/email/active', json={'active': True})
+        login('owner01')
+        request('patch', '/api/owner/email/recipients/u_owner',
+                json={'label': 'サンプル社長', 'scope_type': 'all', 'scope_business': None, 'active': True})
+        request('patch', '/api/owner/email/recipients/u_viewer',
+                json={'label': 'サンプル監督者', 'scope_type': 'business', 'scope_business': '通信事業', 'active': False})
         print(f'Synthetic design scenario created for {period}. No external messages or bank operations were performed.')
 
 

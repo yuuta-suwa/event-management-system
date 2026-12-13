@@ -1,4 +1,4 @@
-"""Create synthetic UI scenarios through the actual application API. Never sends LINE.
+"""Create synthetic UI scenarios through the actual application API. Never sends email.
 
 Example: DEMO_MODE=1 PAYMENT_DB_PATH=/tmp/lei-ui-demo.sqlite3 PYTHONPATH=. python3 scripts/seed_ui_demo.py
 Use a fresh database; existing cases are never removed or overwritten.
@@ -15,8 +15,8 @@ from server import db as store
 
 
 def seed():
-    if os.getenv('DEMO_MODE') != '1' or os.getenv('LINE_MODE', 'dry_run') != 'dry_run':
-        raise SystemExit('Only DEMO_MODE=1 and LINE_MODE=dry_run are supported.')
+    if os.getenv('DEMO_MODE') != '1' or os.getenv('EMAIL_MODE', 'dry_run') != 'dry_run':
+        raise SystemExit('Only DEMO_MODE=1 and EMAIL_MODE=dry_run are supported.')
     period = datetime.now(ZoneInfo('Asia/Tokyo')).strftime('%Y-%m')
     with TestClient(app) as client:
         def request(method, url, **kwargs):
@@ -84,8 +84,11 @@ def seed():
             if number == 1:
                 login(who)
                 request('post', f'/api/cases/{cid}/receipt', json={'received_yen': amount, 'received_on': period+'-09'})
+        login('viewer01')
+        code = request('post', '/api/me/email', json={'address': 'viewer01@example.com'})['demo_code']
+        request('post', '/api/me/email/verify', json={'code': code})
         login('owner01')
-        request('patch', '/api/owner/line/recipients/u_viewer',
+        request('patch', '/api/owner/email/recipients/u_viewer',
                 json={'label': 'サンプル閲覧担当', 'scope_type': 'business', 'scope_business': '通信事業', 'active': False})
         print('Synthetic UI cases created. No external messages or bank operations were performed.')
 

@@ -8,7 +8,7 @@ Ver.3.3を継承した架空データ用のローカル検証版です。今回�
 
 - `docs/DEVELOPMENT_INSTRUCTIONS_Ver3.4.md`：開発指示・構造・業務・権限・残課題。
 - `docs/UI_DESIGN_GUIDE_Ver3.4.md`：色、余白、画面、スマホ、操作の設計基準。
-- `docs/LINE_SETUP.md`：本人連携、設定、配信・失敗・費用の手順。
+- `docs/EMAIL_SETUP.md`：メール通知（Ver.3.5でLINEから仕様変更）の宛先登録・確認・文面・停止の手順。
 - `docs/TEST_REPORT_Ver3.4.md`：実行した試験と未実施の範囲。
 - `docs/API_ENDPOINTS_Ver3.4.md` と `docs/openapi_Ver3.4.json`：API一覧・入出力。
 - `CLAUDE.md`：開発継続時の不変条件。
@@ -22,7 +22,7 @@ Ver.3.3を継承した架空データ用のローカル検証版です。今回�
 
 ```bash
 # 承認画像と同じ架空数値で画面を確認（新しい一時DBを使う）
-DEMO_MODE=1 LINE_MODE=dry_run PAYMENT_DB_PATH=/tmp/lei-design.sqlite3 PYTHONPATH=. .venv/bin/python scripts/seed_ui_design_scenario.py --period 2026-11
+DEMO_MODE=1 EMAIL_MODE=dry_run PAYMENT_DB_PATH=/tmp/lei-design.sqlite3 PYTHONPATH=. .venv/bin/python scripts/seed_ui_design_scenario.py --period 2026-11
 PAYMENT_DB_PATH=/tmp/lei-design.sqlite3 bash scripts/run_demo.sh   # http://127.0.0.1:8765/?period=2026-11
 # ブラウザE2E
 DEMO_MODE=1 PAYMENT_DB_PATH=/tmp/lei-design.sqlite3 PYTHONPATH=. .venv/bin/python tests/browser_smoke_v35.py --period 2026-11
@@ -32,9 +32,16 @@ DEMO_MODE=1 PAYMENT_DB_PATH=/tmp/lei-design.sqlite3 PYTHONPATH=. .venv/bin/pytho
 
 - Vercelプロジェクト `lei-style-payment-demo`（既存の event-management-system とは別アプリ）。`https://lei-style-payment-demo.vercel.app`
 - Vercel Authentication を全URL（`all`）で有効化。チームメンバーと、期限付きで共有された人だけが閲覧できる（共有手順：`docs/ver35/MENTOR_ACCESS_Ver3.5.md`）。架空データ専用。実在の個人情報・報酬データは入力しない。
-- `vercel_app.py` が `DEMO_MODE=1`・`LINE_MODE=dry_run` を強制し、LINEトークン類を環境から除去する。銀行・LINE・Push・Supabaseへは接続しない。`server/` は無変更。
+- `vercel_app.py` が `DEMO_MODE=1`・`EMAIL_MODE=dry_run` を強制する。メール送信の仕組み自体が無く、銀行・メール・Push・Supabaseへは接続しない。
 - DBと証憑は `/tmp`（インスタンスごと）。ログイン状態は署名付きCookieで全インスタンスに引き継ぐ（D-01の暫定修正）。書込みはインスタンス間で共有されず、起動・再デプロイで架空シナリオに戻る（D-02、共有DB化で解消予定）。
 - 本番URL検証の結果：`docs/ver35/TEST_REPORT_Ver3.5_Remote_20261212.md`。本番化設計：`docs/ver35/PRODUCTION_DESIGN_Ver3.5.md`。
+
+### 仕様変更：LINE通知 → メール通知（2026-12-13・オーナー決定）
+
+- LINE通知（連携コード・Webhook・Flex・LINEワーカー）を完全に削除し、メール通知に置き換えた。対象は管理側（件数の集計のみ）と申請者（本人の手続き状況と次にやること。金額なし）。
+- 今回の範囲は「宛先登録＋確認コード＋文面確認」まで。**メールの実送信は未実装**（送信ライブラリ・SMTP接続なし。`EMAIL_MODE=live` は拒否）。
+- 追加テーブル：`email_recipients`・`email_verify_codes`・`email_outbox`（起動時に `CREATE TABLE IF NOT EXISTS`）。計算・税額・承認ハッシュのファイルは無変更。`server/main.py` は起動処理・/health・閲覧専用者の許可APIの6行のみ変更（メンター確認事項）。
+- 詳細：`docs/EMAIL_SETUP.md`
 
 ## 起動とテスト
 
@@ -59,7 +66,7 @@ constraintsは検証時のバージョン記録です。ハッシュ固定ロッ
 |---|---|
 | staff01 / staff02 | 申請者。自分の案件のみ |
 | admin01 | 操作管理者 |
-| owner01 | 社長・最終承認・LINE宛先管理 |
+| owner01 | 社長・最終承認・管理側メール通知先の有効化 |
 | viewer01 | 通信事業の集計閲覧専用。金融API・個別帳票は不可 |
 
 共通パスワードは `Demo-Only!2026` 。架空アカウントです。実在するメンター等のアカウントを作成したものではありません。
@@ -67,20 +74,21 @@ constraintsは検証時のバージョン記録です。ハッシュ固定ロッ
 画面に複数工程を表示する場合は、新しい検証DBへシナリオを作成します。既存案件があれば上書きせず停止します。
 
 ```bash
-DEMO_MODE=1 LINE_MODE=dry_run PAYMENT_DB_PATH=/tmp/lei-ui-demo.sqlite3 PYTHONPATH=. python3 scripts/seed_ui_demo.py
+DEMO_MODE=1 EMAIL_MODE=dry_run PAYMENT_DB_PATH=/tmp/lei-ui-demo.sqlite3 PYTHONPATH=. python3 scripts/seed_ui_demo.py
 PAYMENT_DB_PATH=/tmp/lei-ui-demo.sqlite3 bash scripts/run_demo.sh
 ```
 
 ## 今回の実装
 
-未作成申請を含む母数、6つの管理指標、閲覧専用者の範囲制限、LINEのFlex要約・署名Webhook・本人連携・社長有効化、固定Retry Key・予算・失効・再試行、日次／例外／全件完了ワーカー、PC／スマホのUIを追加しました。
+未作成申請を含む母数、6つの管理指標、閲覧専用者の範囲制限、PC／スマホのUIを追加しました。（Ver.3.4時点のLINE通知はVer.3.5でメール通知へ仕様変更し、削除済み）
 
 ## 実接続の状態
 
 | 対象 | 現状 |
 |---|---|
-| LINE | 接続コード・オフライン試験あり。実アカウント・実送信・実機試験なし |
-| Eメール／Web Push | 既存キュー／構成のみ。実配信なし |
+| Eメール | 宛先登録・確認コード・文面確認・送信待ち記録（dry_run）のみ。実送信なし・送信基盤未選定 |
+| LINE | Ver.3.5で削除（メール通知へ仕様変更） |
+| Web Push | 既存キュー／構成のみ。実配信なし |
 | Growth UP | 架空日報取込のみ |
 | 経理 | CSV内訳照合。原本出所の真正性は別途必要 |
 | Google Sheets | 4種類CSV。自動同期なし |
@@ -91,6 +99,6 @@ PAYMENT_DB_PATH=/tmp/lei-ui-demo.sqlite3 bash scripts/run_demo.sh
 
 ## 残課題
 
-本番認証・MFA、正式な税務／報酬ルール、DB移行・データ分離、証憑原本・長期保存・復元、実機通知、負荷検証、正式な差異解消・訂正工程が必要です。完了通知の失敗・取消後の手動再発行UI、LINE失敗時のメール代替も未実装です。
+本番認証・MFA、正式な税務／報酬ルール、DB移行・データ分離、証憑原本・長期保存・復元、実機通知、負荷検証、正式な差異解消・訂正工程が必要です。メールの実送信（送信基盤・送信ドメイン認証・配信停止・バウンス処理）と、完了通知の手動再発行UIも未実装です。
 
 デモDB、アップロード証憑、実秘密情報、依存ライブラリ本体はZIPへ含めません。旧README／CLAUDEは `docs/*_Ver3.3_history.md` に保存しています。旧資料は当時の履歴として扱い、最新版の実装状態はVer.3.4資料を参照してください。

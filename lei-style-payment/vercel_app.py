@@ -2,10 +2,10 @@
 
 Runs the unchanged Ver.3.4/3.5 FastAPI app (server/main.py) with fictional data only.
 Safety settings are forced here, not taken from the hosting environment:
-- DEMO_MODE=1 and LINE_MODE=dry_run; LINE tokens and live-send switches are removed.
+- DEMO_MODE=1 and EMAIL_MODE=dry_run; email is never sent (no mail client exists).
 - The SQLite DB and uploaded evidence live under /tmp, so every new server instance starts
   again from the synthetic design scenario (scripts/seed_ui_design_scenario.py).
-No real people, payroll amounts, bank links, LINE/Push delivery or Supabase are used.
+No real people, payroll amounts, bank links, email/Push delivery or Supabase are used.
 """
 import datetime
 import os
@@ -18,9 +18,8 @@ TMP = Path(os.environ.get('LEI_DEMO_TMP', '/tmp/lei-style-demo'))
 SEED_DIR = ROOT / 'build_seed'
 
 os.environ['DEMO_MODE'] = '1'
-os.environ['LINE_MODE'] = 'dry_run'
-for key in ('LINE_ENABLE_LIVE_SEND', 'LINE_CHANNEL_ACCESS_TOKEN', 'LINE_CHANNEL_SECRET'):
-    os.environ.pop(key, None)
+os.environ['EMAIL_MODE'] = 'dry_run'
+os.environ.pop('EMAIL_DASHBOARD_URL', None)
 os.environ['PAYMENT_DB_PATH'] = str(TMP / 'demo.sqlite3')
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))

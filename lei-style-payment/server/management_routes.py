@@ -1,17 +1,16 @@
-"""Authenticated management summary and LINE setup. No HTTP-triggered live send."""
+"""Authenticated management summary and email notification setup. No HTTP-triggered send."""
 from __future__ import annotations
 
-import os
 from datetime import datetime
 from typing import Literal
 from zoneinfo import ZoneInfo
 
-from fastapi import Depends, HTTPException, Request
+from fastapi import Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
 from . import db as store
 from .management import get_access, get_summary
-from . import line_integration as line
+from . import email_notifications as mail
 
 
 class RecipientInput(BaseModel):
@@ -25,10 +24,25 @@ class RecipientInput(BaseModel):
 class QueueInput(BaseModel):
     model_config = ConfigDict(extra='forbid')
     period: str
-    kind: Literal['daily'] = 'daily'
+    kind: Literal['daily', 'staff'] = 'daily'
 
 
-def summary_for_line(db, period, scope_type, scope_business):
+class AddressInput(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    address: str = Field(min_length=3, max_length=254)
+
+
+class CodeInput(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    code: str = Field(min_length=6, max_length=6)
+
+
+class ActiveInput(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    active: bool
+
+
+def summary_for_notice(db, period, scope_type, scope_business):
     return get_summary(db, period, {'scope_type': scope_type, 'business': scope_business}, include_actions=False)
 
 
@@ -40,10 +54,10 @@ def business_options(db, access):
     return [r[0] for r in rows if r[0]]
 
 
-def _line_call(fn, *args, **kwargs):
+def _mail_call(fn, *args, **kwargs):
     try:
         return fn(*args, **kwargs)
-    except line.LineError as error:
+    except mail.EmailError as error:
         raise HTTPException(error.status, str(error)) from error
 
 
@@ -72,25 +86,54 @@ def register_management_routes(app):
             result['scope_filterable'] = access['scope_type'] == 'all'
             return result
 
-    @app.get('/api/management/line/status')
-    def own_line_status(u=Depends(m.auth)):
+    # --- own email address: every signed-in user, own row only -------------
+    @app.get('/api/me/email')
+    def own_email(u=Depends(m.auth)):
         with store.connect() as db:
-            get_access(db, u)
-            status = _line_call(line.get_status, db, u['id'])
-        # Aggregate account-wide budget is operational information for the owner.
-        if not u.get('owner_flag'):
-            status.pop('monthly_reserved', None)
-            status.pop('monthly_budget', None)
-        return status
+            return _mail_call(mail.get_own, db, u['id'])
 
-    @app.post('/api/management/line/link-code')
-    def line_link_code(u=Depends(m.auth_write)):
+    @app.post('/api/me/email')
+    def own_email_register(p: AddressInput, u=Depends(m.auth_write)):
         with store.connect() as db:
-            get_access(db, u)
-            return _line_call(line.create_link_code, db, u['id'])
+            return _mail_call(mail.register_address, db, u['id'], p.address)
 
-    @app.get('/api/owner/line/recipients')
-    def line_recipients(u=Depends(m.auth)):
+    @app.post('/api/me/email/verify')
+    def own_email_verify(p: CodeInput, u=Depends(m.auth_write)):
+        with store.connect() as db:
+            return {'recipient': _mail_call(mail.verify_address, db, u['id'], p.code)}
+
+    @app.delete('/api/me/email')
+    def own_email_remove(u=Depends(m.auth_write)):
+        with store.connect() as db:
+            return _mail_call(mail.remove_address, db, u['id'])
+
+    @app.post('/api/me/email/active')
+    def own_email_active(p: ActiveInput, u=Depends(m.auth_write)):
+        with store.connect() as db:
+            return {'recipient': _mail_call(mail.set_staff_active, db, u['id'], p.active)}
+
+    @app.get('/api/me/email/preview')
+    def own_email_preview(period: str | None = None, u=Depends(m.auth)):
+        period = period or datetime.now(ZoneInfo('Asia/Tokyo')).strftime('%Y-%m')
+        m.valid_period(period)
+        config = _mail_call(mail.EmailConfig.from_env)
+        with store.connect() as db:
+            if u['role'] == 'staff':
+                message = mail.staff_message(mail.staff_items(db, u['id'], period), period, config.dashboard_url)
+                return {'audience': 'staff', 'period': period, 'subject': message['subject'], 'body': message['body'],
+                        'would_send': message['actionable'] > 0}
+            access = get_access(db, u)
+            row = db.execute('SELECT scope_type,scope_business FROM email_recipients WHERE user_id=?', (u['id'],)).fetchone()
+            scope_type, business = (row['scope_type'], row['scope_business']) if row else (access['scope_type'], access['business'])
+            _mail_call(mail._check_scope, db, u['id'], scope_type, business)
+            summary = summary_for_notice(db, period, scope_type, business)
+            message = mail.management_message(summary, period, scope_type, business, config.dashboard_url)
+            return {'audience': 'management', 'period': period, 'subject': message['subject'], 'body': message['body'],
+                    'would_send': message['counts']['total'] > 0}
+
+    # --- owner: management recipients and dry-run queue ---------------------
+    @app.get('/api/owner/email/recipients')
+    def email_recipients(u=Depends(m.auth)):
         m.owner(u)
         with store.connect() as db:
             candidates = []
@@ -99,43 +142,31 @@ def register_management_routes(app):
                 candidates.append({'id': person['id'], 'name': person['full_name'],
                                    'scope_type': access['scope_type'], 'scope_business': access['business'],
                                    'read_only': access['read_only']})
-            return {'recipients': line.list_recipients(db), 'candidates': candidates}
+            return {'recipients': mail.list_management_recipients(db), 'candidates': candidates,
+                    'staff': mail.staff_overview(db)}
 
-    @app.patch('/api/owner/line/recipients/{user_id}')
-    def line_recipient_update(user_id: str, p: RecipientInput, u=Depends(m.auth_write)):
+    @app.patch('/api/owner/email/recipients/{user_id}')
+    def email_recipient_update(user_id: str, p: RecipientInput, u=Depends(m.auth_write)):
         m.owner(u)
         with store.connect() as db:
-            return _line_call(line.configure_recipient, db, u['id'], user_id, **p.model_dump())
+            return _mail_call(mail.configure_recipient, db, u['id'], user_id, **p.model_dump())
 
-    @app.get('/api/owner/line/queue')
-    def line_queue(u=Depends(m.auth)):
+    @app.get('/api/owner/email/queue')
+    def email_queue(period: str | None = None, u=Depends(m.auth)):
         m.owner(u)
+        period = period or datetime.now(ZoneInfo('Asia/Tokyo')).strftime('%Y-%m')
+        m.valid_period(period)
         with store.connect() as db:
-            return {'queue': line.list_queue(db)}
+            return {**mail.list_queue(db), 'staff_template': mail.staff_template(period)}
 
-    @app.post('/api/owner/line/queue')
-    def line_queue_preview(p: QueueInput, u=Depends(m.auth_write)):
+    @app.post('/api/owner/email/queue')
+    def email_queue_create(p: QueueInput, u=Depends(m.auth_write)):
         m.owner(u)
         m.valid_period(p.period)
-        config = _line_call(line.LineConfig.from_env)
+        config = _mail_call(mail.EmailConfig.from_env)
         if config.mode == 'live':
-            m.bad(409, '実配信モードでは画面から通知を作成できません。配信ワーカーを使用してください')
+            m.bad(409, 'メールの実送信は未実装です。画面から送信データは作成できません')
         with store.connect() as db:
-            result = _line_call(line.enqueue_summary, db, p.period, summary_for_line, kind=p.kind, config=config)
-            store.audit(db, u['id'], None, 'line_preview_queued', {'period': p.period, 'queued': result['queued']})
-        return {**result, 'notice': '通知データの作成のみです。この操作からLINEへ送信しません。'}
-
-    @app.post('/api/integrations/line/webhook')
-    async def line_webhook(req: Request):
-        # Webhooks use the LINE signature, never the browser session/CSRF cookie.
-        secret = os.getenv('LINE_CHANNEL_SECRET', '')
-        if not secret:
-            m.bad(503, 'LINE Webhookは未設定です')
-        raw = bytearray()
-        async for chunk in req.stream():
-            raw.extend(chunk)
-            if len(raw) > 1024 * 1024:
-                m.bad(413, 'Webhookが大きすぎます')
-        with store.connect() as db:
-            _line_call(line.process_webhook, db, bytes(raw), req.headers.get('x-line-signature', ''), secret)
-        return {'ok': True}
+            result = _mail_call(mail.enqueue, db, p.period, summary_for_notice, kind=p.kind, config=config)
+            store.audit(db, u['id'], None, 'email_preview_queued', {'period': p.period, 'kind': p.kind, 'queued': result['queued']})
+        return {**result, 'notice': '送信待ちの記録を作成しただけです。この操作からメールは送信しません。'}

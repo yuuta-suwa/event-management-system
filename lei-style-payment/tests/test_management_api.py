@@ -1,8 +1,5 @@
 """Ver3.4 API trust boundaries, using synthetic users and signed fake webhooks."""
-import base64
 import csv
-import hashlib
-import hmac
 import io
 import json
 
@@ -42,7 +39,8 @@ def test_management_auth_and_minimal_view(env):
     ('get', '/api/evidence/nonexistent'), ('get', '/api/archive?year=2026&format=zip'),
     ('get', '/api/admin/audit'), ('get', '/api/admin/rates'), ('get', '/api/admin/dashboard'),
     ('get', '/api/admin/ledger.csv'), ('get', '/api/admin/sheets-view/monthly.csv'),
-    ('get', '/api/owner/line/recipients'), ('get', '/api/owner/line/queue'),
+    ('get', '/api/owner/email/recipients'), ('get', '/api/owner/email/queue'),
+    ('post', '/api/me/email/active'),
     ('post', '/api/admin/cases/nonexistent/calculate'),
 ])
 def test_viewer_cannot_reach_financial_or_owner_api(env, method, path):
@@ -50,72 +48,113 @@ def test_viewer_cannot_reach_financial_or_owner_api(env, method, path):
     assert getattr(env, method)(path).status_code == 403
 
 
-def test_owner_candidates_exclude_staff_and_line_id(env):
-    login(env, 'owner01')
-    data = env.get('/api/owner/line/recipients').json()
+def register(c, address):
+    r = c.post('/api/me/email', json={'address': address})
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def verify(c, address):
+    code = register(c, address)['demo_code']
+    r = c.post('/api/me/email/verify', json={'code': code})
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def test_owner_candidates_exclude_staff_and_hide_addresses(env):
+    login(env, 'viewer01')
+    verify(env, 'viewer01@example.com')
+    admin_role(env, 'staff01')
+    verify(env, 'staff01@example.com')
+    admin_role(env, 'owner01')
+    data = env.get('/api/owner/email/recipients').json()
     ids = {item['id'] for item in data['candidates']}
     assert 'u_viewer' in ids and 'u_staff_a' not in ids
-    assert 'password' not in str(data) and 'line_user_id' not in str(data)
-    assert env.patch('/api/owner/line/recipients/u_staff_a', json=recipient_payload()).status_code == 403
-    assert env.patch('/api/owner/line/recipients/u_viewer', json=recipient_payload('all')).status_code == 403
-    assert env.patch('/api/owner/line/recipients/u_viewer', json={**recipient_payload(), 'line_user_id': 'U'+'f'*32}).status_code == 422
+    text = json.dumps(data, ensure_ascii=False)
+    assert 'password' not in text and 'viewer01@example.com' not in text and 'staff01@' not in text
+    assert data['recipients'][0]['address_masked'] == 'vi***@example.com'
+    assert data['staff'] == {'total': 2, 'registered': 1, 'verified': 1, 'active': 0}
+    assert 'サンプルスタッフ' not in text
+    assert env.patch('/api/owner/email/recipients/u_staff_a', json=recipient_payload()).status_code == 403
+    assert env.patch('/api/owner/email/recipients/u_viewer', json=recipient_payload('all')).status_code == 403
+    assert env.patch('/api/owner/email/recipients/u_viewer', json={**recipient_payload(), 'address': 'x@example.com'}).status_code == 422
 
 
 def test_owner_settings_require_csrf_and_not_ordinary_admin(env):
     login(env, 'admin01')
-    assert env.get('/api/owner/line/recipients').status_code == 403
-    assert env.patch('/api/owner/line/recipients/u_viewer', json=recipient_payload()).status_code == 403
+    assert env.get('/api/owner/email/recipients').status_code == 403
+    assert env.patch('/api/owner/email/recipients/u_viewer', json=recipient_payload()).status_code == 403
     admin_role(env, 'owner01')
     env.headers.pop('x-csrf-token')
-    assert env.patch('/api/owner/line/recipients/u_viewer', json=recipient_payload()).status_code == 403
+    assert env.patch('/api/owner/email/recipients/u_viewer', json=recipient_payload()).status_code == 403
+    assert env.post('/api/me/email', json={'address': 'owner01@example.com'}).status_code == 403
 
 
-def test_line_binding_activation_queue_and_stop_api(env, monkeypatch):
-    from server import line_integration as line
-    monkeypatch.setenv('LINE_MODE', 'dry_run')
-    monkeypatch.setenv('LINE_CHANNEL_SECRET', 'synthetic-webhook-secret')
-    monkeypatch.setattr(line, 'http_transport', lambda *a, **k: pytest.fail('HTTP UI must not send to LINE'))
+def test_email_registration_activation_queue_and_stop_api(env, monkeypatch):
+    monkeypatch.setenv('EMAIL_MODE', 'dry_run')
     login(env, 'owner01')
-    assert env.patch('/api/owner/line/recipients/u_viewer', json=recipient_payload()).status_code == 200
-    assert env.patch('/api/owner/line/recipients/u_viewer', json={**recipient_payload(), 'active': True}).status_code == 409
+    assert env.patch('/api/owner/email/recipients/u_viewer', json=recipient_payload()).status_code == 409
     admin_role(env, 'viewer01')
-    response = env.post('/api/management/line/link-code', json={'user_id': 'u_owner'})
-    assert response.status_code == 200
-    code = response.json()['code']
+    issued = register(env, 'viewer01@example.com')
+    assert issued['sent'] is False and len(issued['demo_code']) == 6
     with store.connect() as db:
-        stored = db.execute('SELECT * FROM line_link_codes').fetchone()
-        assert stored['user_id'] == 'u_viewer'
-        assert stored['code_hash'] != code
-    raw = json.dumps({'events': [{'webhookEventId': 'event-api-1', 'type': 'message',
-                      'source': {'type': 'user', 'userId': 'U'+'a'*32},
-                      'message': {'type': 'text', 'text': '連携 '+code}}]}).encode()
-    signature = base64.b64encode(hmac.new(b'synthetic-webhook-secret', raw, hashlib.sha256).digest()).decode()
-    assert env.post('/api/integrations/line/webhook', content=raw, headers={'x-line-signature': 'fake'}).status_code == 403
-    assert env.post('/api/integrations/line/webhook', content=raw, headers={'x-line-signature': signature}).status_code == 200
-    own = env.get('/api/management/line/status').json()
-    assert own['own_recipient']['link_state'] == 'pending'
-    assert not own['own_recipient']['active'] and 'line_user_id' not in json.dumps(own)
-    assert 'monthly_reserved' not in own
+        stored = db.execute('SELECT * FROM email_verify_codes').fetchone()
+        assert stored['user_id'] == 'u_viewer' and issued['demo_code'] not in stored['code_hash']
+        assert 'viewer01@example.com' not in json.dumps([dict(r) for r in db.execute('SELECT detail_json FROM audits')], ensure_ascii=False)
+    wrong = '000000' if issued['demo_code'] != '000000' else '111111'
+    assert env.post('/api/me/email/verify', json={'code': wrong}).status_code == 422
+    assert env.post('/api/me/email/verify', json={'code': issued['demo_code']}).status_code == 200
+    own = env.get('/api/me/email').json()
+    assert own['recipient']['verify_state'] == 'verified' and not own['recipient']['active']
+    assert own['self_activation'] is False
+    assert env.post('/api/me/email/active', json={'active': True}).status_code == 403
+    preview = env.get('/api/me/email/preview?period=2026-12').json()
+    assert preview['audience'] == 'management' and '通信事業' in preview['subject']
+    assert 'サンプルスタッフ' not in preview['body'] and '円' not in preview['body']
     admin_role(env, 'owner01')
-    assert env.patch('/api/owner/line/recipients/u_viewer', json={**recipient_payload(), 'active': True}).status_code == 200
-    queue = env.post('/api/owner/line/queue', json={'period': '2026-12'}).json()
-    assert queue['queued'] == 1
-    assert env.post('/api/owner/line/queue', json={'period': '2026-12'}).json()['queued'] == 0
-    result = env.get('/api/owner/line/queue').json()
-    assert len(result['queue']) == 1
-    assert 'U'+'a'*32 not in json.dumps(result)
+    assert env.patch('/api/owner/email/recipients/u_viewer', json={**recipient_payload(), 'active': True}).status_code == 200
+    queue = env.post('/api/owner/email/queue', json={'period': '2026-12'}).json()
+    assert queue['queued'] == 1 and 'メールは送信しません' in queue['notice']
+    assert env.post('/api/owner/email/queue', json={'period': '2026-12'}).json()['queued'] == 0
+    result = env.get('/api/owner/email/queue').json()
+    assert len(result['queue']) == 1 and result['queue'][0]['to'] == 'vi***@example.com'
+    assert 'viewer01@example.com' not in json.dumps(result)
     assert 'サンプルスタッフ' not in json.dumps(result, ensure_ascii=False)
-    assert env.patch('/api/owner/line/recipients/u_viewer', json=recipient_payload()).status_code == 200
-    assert env.get('/api/owner/line/queue').json()['queue'][0]['state'] == 'cancelled'
+    assert env.patch('/api/owner/email/recipients/u_viewer', json=recipient_payload()).status_code == 200
+    assert env.get('/api/owner/email/queue').json()['queue'][0]['state'] == 'cancelled'
 
 
-def test_http_never_enqueues_live_or_accepts_arbitrary_scope(env, monkeypatch):
+def test_staff_email_is_self_service_and_has_no_amounts(env, monkeypatch):
+    monkeypatch.setenv('EMAIL_MODE', 'dry_run')
+    login(env, 'staff01')
+    assert env.post('/api/me/email/active', json={'active': True}).status_code == 409
+    assert env.post('/api/me/email', json={'address': 'real.person@gmail.com'}).status_code == 422
+    verify(env, 'staff01@example.com')
+    assert env.post('/api/me/email/active', json={'active': True}).json()['recipient']['active'] is True
+    preview = env.get('/api/me/email/preview?period=2026-12').json()
+    assert preview['audience'] == 'staff' and preview['would_send'] is True
+    assert '円' not in preview['body'] and '次にやること' in preview['body']
+    assert env.get('/api/owner/email/recipients').status_code == 403
+    admin_role(env, 'owner01')
+    result = env.post('/api/owner/email/queue', json={'period': '2026-12', 'kind': 'staff'}).json()
+    assert result['queued'] == 1
+    listing = env.get('/api/owner/email/queue').json()
+    assert listing['queue'] == [] and listing['staff_counts'] == {'queued': 1}
+    assert 'staff01@' not in json.dumps(listing)
+    admin_role(env, 'staff01')
+    assert env.delete('/api/me/email').status_code == 200
+    with store.connect() as db:
+        assert db.execute("SELECT state FROM email_outbox").fetchone()['state'] == 'cancelled'
+
+
+def test_http_never_sends_or_accepts_arbitrary_scope(env, monkeypatch):
     login(env, 'owner01')
-    monkeypatch.setenv('LINE_MODE', 'live')
-    assert env.post('/api/owner/line/queue', json={'period': '2026-12'}).status_code == 409
-    monkeypatch.setenv('LINE_MODE', 'dry_run')
-    assert env.post('/api/owner/line/queue', json={'period': '2026-12', 'to': 'arbitrary'}).status_code == 422
-    assert env.post('/api/owner/line/queue', json={'period': '2026-99'}).status_code == 422
+    monkeypatch.setenv('EMAIL_MODE', 'live')
+    assert env.post('/api/owner/email/queue', json={'period': '2026-12'}).status_code == 409
+    monkeypatch.setenv('EMAIL_MODE', 'dry_run')
+    assert env.post('/api/owner/email/queue', json={'period': '2026-12', 'to': 'arbitrary@example.com'}).status_code == 422
+    assert env.post('/api/owner/email/queue', json={'period': '2026-12', 'kind': 'exception'}).status_code == 422
+    assert env.post('/api/owner/email/queue', json={'period': '2026-99'}).status_code == 422
 
 
 def test_role_revocation_applies_to_existing_session(env):
@@ -129,22 +168,14 @@ def test_role_revocation_applies_to_existing_session(env):
     assert env.get('/api/management/summary?period=2026-12').status_code == 401
 
 
-def test_webhook_missing_config_and_json_tampering(env, monkeypatch):
-    monkeypatch.delenv('LINE_CHANNEL_SECRET', raising=False)
-    assert env.post('/api/integrations/line/webhook', content=b'{}').status_code == 503
-    monkeypatch.setenv('LINE_CHANNEL_SECRET', 'synthetic-secret')
-    body = b'{"events":[]}'
-    signature = base64.b64encode(hmac.new(b'synthetic-secret', body, hashlib.sha256).digest()).decode()
-    assert env.post('/api/integrations/line/webhook', content=body+b' ', headers={'x-line-signature': signature}).status_code == 403
-    assert env.post('/api/integrations/line/webhook', content=body, headers={'x-line-signature': signature}).status_code == 200
-
-
 def test_security_headers_and_local_mode_disclosure(env):
     response = env.get('/')
     assert response.headers['x-content-type-options'] == 'nosniff'
     assert response.headers['x-frame-options'] == 'DENY'
     assert "frame-ancestors 'none'" in response.headers['content-security-policy']
-    assert env.get('/health').json()['line_connector'] == 'implemented_not_live_verified'
+    health = env.get('/health').json()
+    assert health['email_notifications'] == 'dry_run_only' and health['email_delivery'] is False
+    assert 'line_connector' not in health
 
 
 def test_csv_500_data_rows_limit_is_exact():
